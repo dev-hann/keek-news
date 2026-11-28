@@ -55,7 +55,7 @@ export class UpdateImpl implements UpdateRepo {
     url: string,
     onProgress: (progress: DownloadProgress) => void
   ): { result: Promise<DownloadOutcome>; cancel(): void } {
-    const task = this.downloader.download({ url }, { onProgress });
+    const task = this.downloader.download({ url, fileName: fileNameOf(url) }, { onProgress });
     return {
       result: task.result.then(
         (file): DownloadOutcome => ({ type: 'downloaded', path: file.path }),
@@ -79,6 +79,14 @@ export class UpdateImpl implements UpdateRepo {
   openInstallSettings(): Promise<boolean> {
     return this.installer.openInstallSettings();
   }
+}
+
+/**
+ * The file is named after the address asked for. Left to the plugin, it takes the last part of the
+ * address the server finally answered from: GitHub redirects a release asset to one that ends in an id.
+ */
+function fileNameOf(url: string): string | undefined {
+  return url.split('/').pop()?.split(/[?#]/)[0] || undefined;
 }
 
 function messageOf(error: unknown): string {

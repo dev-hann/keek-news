@@ -113,7 +113,7 @@ describe('UpdateImpl', () => {
     const started = repo.download('https://example.com/app.apk', onProgress);
 
     expect(downloader.download).toHaveBeenCalledWith(
-      { url: 'https://example.com/app.apk' },
+      { url: 'https://example.com/app.apk', fileName: 'app.apk' },
       { onProgress }
     );
     expect(onProgress).not.toHaveBeenCalled();

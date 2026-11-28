@@ -11,7 +11,10 @@ export interface UpdateRepo {
   getInstalledVersion(): Promise<string | null>;
   /** The newest release of the app on GitHub. */
   getLatestRelease(): Promise<AppRelease>;
-  /** Downloads the file at `url` into the cache of the app, telling `onProgress` how far it is. */
+  /**
+   * Downloads the file at `url` into the cache of the app, under the name the address ends with,
+   * telling `onProgress` how far it is.
+   */
   download(
     url: string,
     onProgress: (progress: DownloadProgress) => void
