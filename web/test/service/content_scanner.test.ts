@@ -51,6 +51,36 @@ describe('ContentScanner noise filtering', () => {
     expect(images[0]?.url).toContain('photo.webp');
   });
 
+  it('keeps a picture whose thumbnail address names its size: 1081x1571 is not a 1x1 pixel', () => {
+    // The site shows a large comment picture through its thumbnail proxy, which writes the size
+    // into its address. Read as a tracking pixel, such a picture was dropped from every comment.
+    const doc = parseHtml(
+      '<div class="comment_body"><div class="comment_file">' +
+        "<img src='//timg.humoruniv.com/thumb.php?url=http://down.humoruniv.com/d/r_a_0123.jpg?SIZE=1081x1571?WEBP' class='comment_crop_img'>" +
+        '</div></div>'
+    );
+
+    const images = imageBlocks(scanContentCompact(doc.body));
+
+    expect(images).toHaveLength(1);
+  });
+
+  it('skips a 1x1 placeholder however it is named', () => {
+    const doc = parseHtml(
+      '<div>' +
+        '<img src="https://cdn.example.com/skin/blank_1x1.gif" /> ' +
+        '<img src="https://cdn.example.com/1x1.png" /> ' +
+        '<img src="https://cdn.example.com/pixel.gif?size=1x1" /> ' +
+        '<img src="https://cdn.example.com/photo.jpg" />' +
+        '</div>'
+    );
+
+    const images = imageBlocks(scanContentCompact(doc.body));
+
+    expect(images).toHaveLength(1);
+    expect(images[0]?.url).toContain('photo.jpg');
+  });
+
   it('prefers data-src over placeholder src for lazy images', () => {
     const doc = parseHtml(
       '<div> ' + '<img src="blank.gif" data-src="https://cdn.example.com/a.jpg"> ' + '</div>'

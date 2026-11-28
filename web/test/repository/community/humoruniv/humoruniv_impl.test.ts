@@ -35,6 +35,7 @@ const detailFixtures = [
   'pds_1428508.html',
   'pds_1428549.html',
   'pds_1429732.html',
+  'pds_1434327.html',
 ];
 
 const humorunivListHtml = `
@@ -389,6 +390,39 @@ describe('HumorunivImpl.fetchDetail comment gif→mp4 expand divs (1427341)', ()
     const commentVideos = videoBlocks(comment.mediaBlocks);
     expect(commentVideos).toHaveLength(1);
     expect(commentVideos[0].url).toContain('down-mp4.humoruniv.com/f4/f4213bc915806d0a');
+  });
+});
+
+describe('HumorunivImpl.fetchDetail comment pictures through the thumbnail proxy (1434327)', () => {
+  // A large comment picture arrives as
+  // `<img src="//timg.humoruniv.com/thumb.php?url=http://down.humoruniv.com/…/r_….jpg?SIZE=1081x1571?WEBP">`.
+  // The size in that address holds `1x1`, which the noise filter took for a tracking pixel; and
+  // the proxy sends the reader on to an http address, which an https page does not show.
+  const proxyPicture =
+    'https://down.humoruniv.com/hwiparambbs/data/comment/2026/07/r_rd36a8c001_dcd54df6eb789bc559c6e0fbd8dd543537777a92.jpg';
+
+  it('is a picture of its comment, as the best comment and where the list repeats that comment', async () => {
+    const repo = new HumorunivImpl(fixtureClient({ 'read.html': read('pds_1434327.html') }));
+
+    const detail = await repo.fetchDetail('1434327');
+
+    for (const id of [0, 515234466]) {
+      const comment = firstWhere(detail.comments, 'comment', (c) => c.id === id);
+      const images = imageBlocks(comment.mediaBlocks);
+      expect(images.map((image) => image.url)).toEqual([proxyPicture]);
+      expect(comment.content).toBe('이쪽인가?');
+    }
+  });
+
+  it('leaves a comment picture at its own address as it is', async () => {
+    const repo = new HumorunivImpl(fixtureClient({ 'read.html': read('pds_1434327.html') }));
+
+    const detail = await repo.fetchDetail('1434327');
+
+    const comment = firstWhere(detail.comments, 'comment', (c) => c.id === 517705734);
+    expect(imageBlocks(comment.mediaBlocks).map((image) => image.url)).toEqual([
+      'https://down.humoruniv.com/hwiparambbs/data/comment/2026/11/r_rb65419001_7b919431c07ba1eb3ba8333ba12f617e202e83a7.webp',
+    ]);
   });
 });
 

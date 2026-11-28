@@ -267,7 +267,10 @@ function hasHighLinkDensity(el: Element): boolean {
   return linkText / total > 0.5;
 }
 
-/** Spacer/tracking images: explicit 0-1px dimensions or well-known placeholder file names. Verified against fixtures (e.g. ppomppu's `skin/.../t.gif width="8" height="1px"`). */
+/** `1x1` as a name of its own, not inside a larger number: `blank_1x1.gif` is a placeholder, `SIZE=1081x1571` a size. */
+const oneByOnePlaceholder = /(?:^|[^0-9])1x1(?![0-9])/;
+
+/** Spacer/tracking images: explicit 0-1px dimensions or well-known placeholder file names. A thumbnail address that names a size is a picture. Verified against fixtures (e.g. ppomppu's `skin/.../t.gif width="8" height="1px"`). */
 export function isNoiseImage(img: Element): boolean {
   const dimensionPattern = /^\d+/;
   for (const attr of ['width', 'height'] as const) {
@@ -277,7 +280,7 @@ export function isNoiseImage(img: Element): boolean {
     if (digits !== null && Number(digits[0]) <= 1) return true;
   }
   const src = (img.getAttribute('src') ?? '').toLowerCase();
-  return src.includes('spacer') || src.includes('/blank.') || src.includes('1x1');
+  return src.includes('spacer') || src.includes('/blank.') || oneByOnePlaceholder.test(src);
 }
 
 /** First usable image URL, preferring higher-quality override attributes over `src` (lazy-load placeholders live in `src` on some boards). */

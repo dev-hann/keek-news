@@ -185,6 +185,10 @@ function rewriteAttachmentBlock(block: ContentBlock): ContentBlock {
   }
 }
 
+/**
+ * The picture or the video behind a thumbnail proxy address, `thumb.php?url=<address>`: that
+ * address, without the size the proxy was asked for. Anything else comes back as it is.
+ */
 function fullSizeFromThumb(url: string): string {
   const match = /thumb\.php\?url=([^&]+)/.exec(url);
   if (match === null) return url;
@@ -195,7 +199,16 @@ function fullSizeFromThumb(url: string): string {
     const outerSizeIdx = url.indexOf('?SIZE=');
     return outerSizeIdx !== -1 ? url.slice(0, outerSizeIdx) : url;
   }
-  return rewriteAttachmentUrl(original);
+  // The page is https: a picture the proxy names over http is mixed content there, and is not shown.
+  return rewriteAttachmentUrl(original).replace(/^http:\/\//i, 'https://');
+}
+
+/**
+ * A picture the site shows through its thumbnail proxy, at its own address. The large pictures of
+ * comments come so, named over http, and the proxy only sends the reader on to that address.
+ */
+function fullSizeFromThumbBlock(block: ContentBlock): ContentBlock {
+  return block.type === 'image' ? { ...block, url: fullSizeFromThumb(block.url) } : block;
 }
 
 function buildPostUrl(href: string): string {
@@ -382,7 +395,10 @@ function parseComment(
   const bodyEl = item.querySelector('.comment_body');
   if (bodyEl !== null) {
     mediaBlocks.push(
-      ...scanContentCompact(bodyEl).map(rewriteAttachmentBlock).map(withSynthesizedVideoThumb)
+      ...scanContentCompact(bodyEl)
+        .map(fullSizeFromThumbBlock)
+        .map(rewriteAttachmentBlock)
+        .map(withSynthesizedVideoThumb)
     );
   }
 
