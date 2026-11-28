@@ -2,7 +2,6 @@ import {
   CircleAlert,
   Download,
   ImageDown,
-  ImageOff,
   Link,
   LoaderCircle,
   Share2,
@@ -24,8 +23,6 @@ interface MediaActionSheetProps {
   onClose: () => void;
   /** Copies the address of the media (not the address of the post). */
   onCopy: (target: MediaTarget) => void;
-  /** Blocks the image. Given only where blocking an image is possible. */
-  onBlock?: (target: MediaTarget) => void;
   /** Saves the picture or the video to the gallery. Given only where the app can. */
   onSave?: (target: MediaTarget) => Promise<MediaSaveResult>;
   /** Offers the picture, the video, or its address to another app. Given only where the app can. */
@@ -35,8 +32,7 @@ interface MediaActionSheetProps {
 /**
  * What one can do with a picture or a video, in a sheet. Only the rows that
  * can do something are in it: 갤러리에 저장 for a picture or a video the app
- * can save, 공유 for any media the app can share, URL 복사 for any of them,
- * and 이미지 차단 for an image where the page can block it.
+ * can save, 공유 for any media the app can share, and URL 복사 for any of them.
  *
  * A row runs its action, then asks to be closed where that is what follows.
  * What is said about an action is a toast of the page, which outlives the
@@ -47,7 +43,6 @@ export function MediaActionSheet({
   open,
   onClose,
   onCopy,
-  onBlock,
   onSave,
   onShare,
 }: MediaActionSheetProps) {
@@ -60,7 +55,6 @@ export function MediaActionSheet({
           target={target}
           onClose={onClose}
           onCopy={onCopy}
-          onBlock={onBlock}
           onSave={onSave}
           onShare={onShare}
         />
@@ -73,7 +67,6 @@ interface ActionRowsProps {
   target: MediaTarget;
   onClose: () => void;
   onCopy: (target: MediaTarget) => void;
-  onBlock?: (target: MediaTarget) => void;
   onSave?: (target: MediaTarget) => Promise<MediaSaveResult>;
   onShare?: (target: MediaTarget) => Promise<MediaSaveResult>;
 }
@@ -83,7 +76,7 @@ interface ActionRowsProps {
  * between two. This is what the sheet shows, so it lives exactly as long
  * as the sheet does, and so does anything a row is in the middle of.
  */
-function ActionRows({ target, onClose, onCopy, onBlock, onSave, onShare }: ActionRowsProps) {
+function ActionRows({ target, onClose, onCopy, onSave, onShare }: ActionRowsProps) {
   // The action runs first: to close is for the rows to go.
   const runNow = (action: (target: MediaTarget) => void) => () => {
     action(target);
@@ -116,16 +109,6 @@ function ActionRows({ target, onClose, onCopy, onBlock, onSave, onShare }: Actio
       />
     ),
     <ActionRow key="copy" icon={Link} title="URL 복사" onClick={runNow(onCopy)} />,
-    // An image only: a video or an embed is not in the scope of the blocklist.
-    onBlock !== undefined && target.kind === 'image' && (
-      <ActionRow
-        key="block"
-        icon={ImageOff}
-        title="이미지 차단"
-        destructive
-        onClick={runNow(onBlock)}
-      />
-    ),
   ].filter(Boolean);
 
   return (
@@ -144,21 +127,16 @@ interface ActionRowProps {
   icon: LucideIcon;
   /** The row's name, as it is read. */
   title: string;
-  destructive?: boolean;
   onClick: () => void;
 }
 
-function ActionRow({ icon: Icon, title, destructive = false, onClick }: ActionRowProps) {
+function ActionRow({ icon: Icon, title, onClick }: ActionRowProps) {
   return (
     <Button
       type="button"
       variant="ghost"
       onClick={onClick}
-      className={cn(
-        ROW,
-        'justify-start font-normal',
-        destructive && 'text-destructive hover:text-destructive'
-      )}
+      className={cn(ROW, 'justify-start font-normal')}
     >
       <Icon aria-hidden="true" className="size-6" />
       {title}

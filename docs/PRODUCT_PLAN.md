@@ -81,10 +81,9 @@ Single-screen IA. Home is the only primary destination. The other pages are reac
 | Root `/` | — | — | 웃긴대학 | `HomeView` (Instagram-style vertical feed of pds, chronological, no filter) |
 | AppBar action | `Settings` | 설정 | 설정 | `SettingsView` (pushed route `/settings`, back to Home) |
 | Settings, group 저장함 | `Bookmark` | 저장한 게시물 | 저장함 | `BookmarksView` (pushed route `/bookmarks`, back to Settings) |
-| Settings, group 미디어 & 데이터 | `ImageOff` | 차단된 이미지 (`N개`) | 차단된 이미지 | `BlockedImagesView` (pushed route `/blocked-images`, back to Settings) |
 | Its address only; nothing in the app leads there | — | — | 릴레이 검사 | `RelayCheckView` (`/relay-check`): checks of the native relay on the device. A development aid, not a user screen |
 
-**No bottom navigation bar.** Single-board scope has only one primary destination (Home), so a bottom tab bar is chrome that doesn't justify itself (DESIGN.md principle: Content First). Settings is reached from the Home AppBar gear icon, and 저장함 and 차단된 이미지 each from a row of Settings. Search is not in the app.
+**No bottom navigation bar.** Single-board scope has only one primary destination (Home), so a bottom tab bar is chrome that doesn't justify itself (DESIGN.md principle: Content First). Settings is reached from the Home AppBar gear icon, and 저장함 from a row of Settings. Search is not in the app.
 
 **Home is one feed.** A single Instagram-style vertical feed of 웃긴자료 (pds) posts — full-bleed media cards for posts with pictures or a video, text cards for the rest — in a single chronological order, latest first (no sort/filter UI). There is no board list and no separate Board tab: the app has one board.
 
@@ -94,16 +93,16 @@ Single-screen IA. Home is the only primary destination. The other pages are reac
 
 - Instagram-style vertical feed of 웃긴자료 (pds) posts, single chronological order (latest-first), no sort/filter UI.
 - Each card renders content **inline**: author header (`BEST` beside the author from 500 recommends) → full-bleed media → counts row, ending with the `링크 복사` and `저장` / `저장 취소` buttons → caption (title + expandable body) → comment preview → timestamp where the listing gives a date (웃대's listing gives none).
-- Media: one pager per post (`FeedImageCarousel`) — its images first, then its videos, a page each. A video without a poster still gets a page. An outside embed (YouTube, youtu.be, Vimeo: the `external` kind) has no player and shows its poster only; it gets no page without one. The position `N / M` shows when there is more than one page. Blocked images are left out of the pager, and leave it as soon as they are blocked.
+- Media: one pager per post (`FeedImageCarousel`) — its images first, then its videos, a page each. A video without a poster still gets a page. An outside embed (YouTube, youtu.be, Vimeo: the `external` kind) has no player and shows its poster only; it gets no page without one. The position `N / M` shows when there is more than one page.
 - **No detail screen.** All reading happens in the feed: a comment preview tap opens the comments sheet over it, and a tap on a picture opens the image viewer over it. Neither is a route, and the viewer opens at once: there is no transition of the picture growing out of its card.
-- **No control that does nothing.** The comment preview is tappable if, and only if, the post's body lists a comment; a tap opens the comments sheet. The media of a card is tappable: a tap on a picture opens the viewer, a video starts on `재생`, and the `⋯` button or a long-press opens the media menu (`MediaActionSheet`) to save to the gallery, share, copy the address or block an image. The media of a comment in the sheet is tappable the same way: a picture opens the viewer on that comment's pictures, a video opens the full-screen video viewer (`CommentVideoViewer`), and a long-press opens the media menu.
+- **No control that does nothing.** The comment preview is tappable if, and only if, the post's body lists a comment; a tap opens the comments sheet. The media of a card is tappable: a tap on a picture opens the viewer, a video starts on `재생`, and the `⋯` button or a long-press opens the media menu (`MediaActionSheet`) to save to the gallery, share or copy the address. The media of a comment in the sheet is tappable the same way: a picture opens the viewer on that comment's pictures, a video opens the full-screen video viewer (`CommentVideoViewer`), and a long-press opens the media menu.
 - Refresh by pulling down at the top of the page, or with the floating 맨 위로 button, which goes to the top and loads the first page again. Both keep what is shown until the new page has arrived.
 - Infinite scroll: the next page is asked for at 85% of the list; a first page that does not fill the screen asks for it at once.
 
 ### Settings (pushed route `/settings`, from Home AppBar gear)
 
 - Community switches — persisted locally. There is one, 웃긴대학, and it is on: the switch cannot be switched off, since the last community that is on is locked to keep the feed from going empty.
-- Groups, in this order: 커뮤니티, 저장함, 미디어 & 데이터, 정보. 저장함 holds 저장한 게시물, which opens `/bookmarks`; 미디어 & 데이터 holds 차단된 이미지, with the count `N개`, which opens `/blocked-images`.
+- Groups, in this order: 커뮤니티, 저장함, 정보. 저장함 holds 저장한 게시물, which opens `/bookmarks`.
 - 정보 holds 버전 and 소스 코드. 버전 names the version that is installed and says whether a newer one is there (below). 소스 코드 opens the repository on GitHub, in the browser.
 - Dark mode: the app is dark only.
 - No first-launch warning about adult content, and no setting for one (owner decision, 2026-11-28).
@@ -139,11 +138,6 @@ The app is not in a store. It updates itself from this row, which is the only pl
 - The saved posts, most recently saved first, each shown as the feed shows a card. The body of each is asked for when the list is shown.
 - Reached only from Settings; Back returns to Settings.
 
-### 차단된 이미지 (pushed route `/blocked-images`, from the 차단된 이미지 row of Settings)
-
-- One row per blocked image, most recently blocked first: the picture itself, when it was blocked, its address, and `차단 해제`.
-- Reached only from Settings; Back returns to Settings.
-
 ## 5. Screen Map
 
 ```
@@ -156,17 +150,16 @@ App
 │   └── SettingsView (push `/settings`, from Home AppBar gear)
 │       ├── BookmarksView (push `/bookmarks`, from the 저장한 게시물 row)
 │       │   └── CommentsSheet (overlay over `/bookmarks`, on comment-preview tap)
-│       └── BlockedImagesView (push `/blocked-images`, from the 차단된 이미지 row)
 └── RelayCheckView (`/relay-check`, by its address) — development aid
 ```
 
-The pages are `HomeView`, `SettingsView`, `BookmarksView`, `BlockedImagesView` and `RelayCheckView` (`web/src/pages/`); the overlays are the widgets `ImageViewer`, `CommentVideoViewer`, `MediaActionSheet` and `CommentsSheet` (`web/src/widgets/`).
+The pages are `HomeView`, `SettingsView`, `BookmarksView` and `RelayCheckView` (`web/src/pages/`); the overlays are the widgets `ImageViewer`, `CommentVideoViewer`, `MediaActionSheet` and `CommentsSheet` (`web/src/widgets/`).
 
 > **No post detail screen.** The feed is inline: all reading happens in the feed card itself, and nothing in the app navigates to a detail screen.
 
 Navigation rules:
 - AppBar gear (Home) → SettingsView (push), back returns to Home.
-- 저장한 게시물 (Settings) → BookmarksView (push `/bookmarks`); 차단된 이미지 (Settings) → BlockedImagesView (push `/blocked-images`). Back returns to Settings.
+- 저장한 게시물 (Settings) → BookmarksView (push `/bookmarks`). Back returns to Settings.
 - Image tap (in a card of the feed) → `ImageViewer`, an overlay over `/`. It is not a route: opening it pushes one entry of the WebView's history, at the page's own address.
 - `⋯` button or long-press (on the media of a card, or on a picture in the viewer) → `MediaActionSheet`, an overlay over the page, with one history entry of its own.
 - Comment-preview tap (in a card of the feed, or of 저장함) → `CommentsSheet`, a bottom sheet over the page. It is not a route: opening it pushes one entry of the WebView's history, at the page's own address.
@@ -178,10 +171,9 @@ Navigation rules:
 
 - Body: per-post `FeedCard` rendered inline — author header + media (one pager: the images, then the videos) + counts row, with the `링크 복사` and `저장` / `저장 취소` buttons + caption (title + expandable body, `더보기`/`접기`) + comment preview + timestamp where the listing gives a date.
 - The body of each post is fetched as the post enters the list: a skeleton in the place of the media while it loads, an error card when it fails. The error card says why (`불러오기 실패 — ` and the reason), and offers `다시 시도` and `오류 정보 복사`, which copies a plain-text report of what the app could see — the kind of failure, the status, a few headers and the start of the answer — to paste into a bug report.
-- Media of a post: one pager per card (`FeedImageCarousel`) — every image, then every video, a page each. A video without a poster still gets a page; an outside embed (YouTube, youtu.be, Vimeo — the `external` kind) has no player and shows its poster only, with no page when it has none. The position `N / M` shows when there is more than one page, and one swipe is one page. A page is as tall as what it shows, from 120 to 600px, square until the size of the picture is known. Blocked images are left out, and leave the pager when they are blocked.
+- Media of a post: one pager per card (`FeedImageCarousel`) — every image, then every video, a page each. A video without a poster still gets a page; an outside embed (YouTube, youtu.be, Vimeo — the `external` kind) has no player and shows its poster only, with no page when it has none. The position `N / M` shows when there is more than one page, and one swipe is one page. A page is as tall as what it shows, from 120 to 600px, square until the size of the picture is known.
 - A tap on a picture opens the image viewer on that picture. The `⋯` button of the pager, and a long-press (half a second) on the media, open the media menu for what the page shows: an image, a video, or an outside embed.
-- Media menu (`MediaActionSheet`): a sheet whose rows come in this order, each only where it can act — `갤러리에 저장` for an image or a video of the post, never for an outside embed; `공유` for every kind; `URL 복사` for every kind, the address of the media and not of the post; `이미지 차단` for an image only. `닫기` is always there. Saving to the gallery (an image or a video of a post) and sharing go through the native plugin `@gyo-community/media`. From Android 10 on, saving asks for no permission; below it the app declares the storage permission up to Android 9 (`maxSdkVersion="28"`), which is compiled but was never run — no such device was at hand.
-- Blocking an image hides it at once from every post that shows it. Images are blocked by address. A fingerprint of the picture is stored with the block, but the pictures shown are not fingerprinted, so the same picture under another address is not hidden yet.
+- Media menu (`MediaActionSheet`): a sheet whose rows come in this order, each only where it can act — `갤러리에 저장` for an image or a video of the post, never for an outside embed; `공유` for every kind; `URL 복사` for every kind, the address of the media and not of the post. `닫기` is always there. Saving to the gallery (an image or a video of a post) and sharing go through the native plugin `@gyo-community/media`. From Android 10 on, saving asks for no permission; below it the app declares the storage permission up to Android 9 (`maxSdkVersion="28"`), which is compiled but was never run — no such device was at hand.
 - Saving a post: the card's `저장` button saves it to 저장함 and becomes `저장 취소` (`aria-pressed`); the same button unsaves it. `링크 복사` copies the address of the post.
 - Inline video (`InlineVideoPlayer`): a video starts only when the reader taps `재생`, and nothing of the video is fetched before the tap — only its poster. It starts muted and loops. Its controls: `재생` / `일시정지`, `음소거` / `음소거 해제`, `전체 화면`, a progress bar to scrub with the time `m:ss / m:ss`, and a buffering indicator. The controls hide after 3 seconds of playing; a tap on the stage shows or hides them and never plays or pauses. The stage keeps the shape it reserved — 16:9, or the ratio known for the video — and the video is letterboxed in it. One video plays and loads at a time; under 40 % on screen, a playing video pauses. Full screen is asked of the player's own element, where its controls stay; the shell's own Back leaves it, so the player adds no history entry for it. A clip the site made of a GIF has `재생` / `일시정지` only. A video that cannot be loaded says `동영상을 불러올 수 없습니다` over its poster, with `탭하여 재시도`.
 - Comments: under a post's text, the preview `댓글 N개 모두 보기` with the first comment the body lists. It is a button if, and only if, the body has arrived and lists at least one comment; a tap opens the comments sheet (`CommentsSheet`) over the feed, and nothing else opens it. The sheet is to read only — nothing in it writes, recommends or logs in — and makes no request. Its header says `댓글 N개`. It lists what the body lists, in that order: the best comments, marked `BEST`, first, then every other comment, each with its replies nested under it. A body that arrived without a comment shows no preview: nothing to tap.
@@ -191,15 +183,14 @@ Navigation rules:
 
 ### Image viewer (`ImageViewer`)
 
-The viewer is the widget `ImageViewer`: an overlay over the page, not a route, opened by a tap on a picture of a card. It shows the images of that post, the blocked ones left out, and opens on the one that was tapped.
+The viewer is the widget `ImageViewer`: an overlay over the page, not a route, opened by a tap on a picture of a card. It shows the images of that post, and opens on the one that was tapped.
 
 - Over everything, on black, inside the safe area of the screen; a modal dialog named `이미지 보기`. It does not go full screen itself, so the system bars stay as the page leaves them.
 - One image at a time. Paged by a swipe — one swipe is one image — by the `이전` and `다음` buttons, and by the keys `←` and `→`. A tap does not page, not even on the left or right third of the viewer.
 - Always a `닫기` button; the position `N / M`, with `이전` and `다음`, when there is more than one image. The buttons are 44px, and switched off at the ends.
 - Pinch to zoom, up to 4×. A picture is panned only once it is zoomed. A double-tap puts a zoomed picture back to 1×, and never pages. The keys `+` and `-` zoom one step at a time (1, 2, 3, 4); the button `확대` goes to 2×, and `원래 크기` back to 1×. `확대` is switched off until the picture has loaded, and for a picture that cannot be zoomed.
 - A picture narrower than the screen — a strip — is shown at the width of the viewer and scrolled up and down; it is not zoomed.
-- The `⋯` button, and a long-press on the picture, open the media menu for that image: save it to the gallery, share it, copy its address, or block it. Saving to the gallery and sharing work here as from the card, for an image of a post.
-- A picture that is blocked while the viewer is open leaves it; when none is left, the viewer closes itself.
+- The `⋯` button, and a long-press on the picture, open the media menu for that image: save it to the gallery, share it, or copy its address. Saving to the gallery and sharing work here as from the card, for an image of a post.
 - A picture that does not load says `이미지를 불러오지 못했습니다`, with `다시 시도`.
 - Closed by Back, `닫기` or `Esc`. On close the page is where it was, and the focus goes back to the picture that opened the viewer.
 
@@ -207,7 +198,6 @@ The viewer is the widget `ImageViewer`: an overlay over the page, not a route, o
 
 - Pushed route `/bookmarks`, from the 저장한 게시물 row of Settings. Its app bar is titled 저장함, with a way back.
 - The saved posts, most recently saved first, each as the feed shows a card: the author, counts and title that were saved with it, and its body, which is asked for once when the list is shown. While the body loads, the card shows the feed's skeleton.
-- Blocked images are hidden here as in the feed.
 - A body that failed stays inside the card, which keeps what was saved of the post: its author, counts and title, and the thumbnail of its listing. The card says why, and offers `다시 시도` where there is something to try again:
   - Cannot connect: `연결할 수 없어 본문을 불러올 수 없어요`, with `저장한 때의 글만 보여요`, and `다시 시도`.
   - Any other failure: `불러오기 실패 — ` and the reason, with `다시 시도`.
@@ -216,15 +206,6 @@ The viewer is the widget `ImageViewer`: an overlay over the page, not a route, o
 - The comment preview opens the comments sheet here as well, an overlay over `/bookmarks`.
 - Empty: `저장한 게시물이 없어요`, with the hint `좋아하는 글을 북마크해 보세요`.
 - Here too: the image viewer, the video viewer and the media menu open from a card of 저장함 and from its comments sheet, as on `/`.
-
-### BlockedImagesView (차단된 이미지)
-
-- Pushed route `/blocked-images`, from the 차단된 이미지 row of Settings, which shows the count `N개`. Its app bar is titled 차단된 이미지, with a way back.
-- One row per blocked image, most recently blocked first: the picture itself, unfiltered; when it was blocked; its address; and `차단 해제`.
-- `차단 해제` shows the image again in every post at once and takes the row off the list: `차단을 해제했어요`. When it failed: `차단 해제에 실패했어요`, and the image stays blocked.
-- The thumbnail is not a button: the image viewer is not opened from here yet.
-- Empty: `차단된 이미지가 없어요`, with the hint `이미지를 열어 메뉴에서 차단할 수 있어요`.
-- Images are blocked by address (HomeView, above): the same picture under another address is not hidden.
 
 ## 7. User Flows
 
@@ -257,19 +238,11 @@ Home → Tap 저장 on a card (it becomes 저장 취소)
   → Tap 저장 취소 → the post leaves the list
 ```
 
-### Flow 4: Block an image
-
-```
-Home → ⋯ or long-press on a picture → 이미지 차단
-  → the picture leaves every post that showed it; the toast offers 취소, which takes the block back
-  → or later: AppBar gear → Settings → 차단된 이미지 (N개) → 차단 해제
-```
-
 ## 8. Interaction Patterns
 
 ### Screen Transitions
 
-- Forward navigation: the WebView's history (`/settings`, `/bookmarks` and `/blocked-images` are pushed).
+- Forward navigation: the WebView's history (`/settings` and `/bookmarks` are pushed).
 - Back navigation: system back gesture or button, which leaves the page in the history.
 - Comments sheet: slides in from the bottom over the feed (`250ms`, `ease-out`; no motion under reduced motion) and is removed at once when closed, with no exit animation. It is an overlay, not a route: opening it pushes one entry of the history, at the page's own address. System Back, 닫기, the scrim and Esc all leave it through that one entry, so Back closes the sheet first and only the next Back leaves the page. On close the page is where it was scrolled, and the focus goes back to the preview that opened the sheet.
 - Media menu: a sheet made of the same `BottomSheet` as the comments sheet — every sheet of the app is, and shadcn's sheet and drawer are not used. It slides in and is removed the same way, and holds one history entry of its own. Opened over the image viewer, it is the frontmost overlay: Back closes it first, and the viewer under it stays.
@@ -293,7 +266,7 @@ Home → ⋯ or long-press on a picture → 이미지 차단
 
 - Loading: skeleton/shimmer feed cards. A picture of a card holds its place as a muted box, square, until its size is known; the viewer shows a placeholder until its picture has loaded; a video shows a buffering indicator from the tap until it plays, and whenever the data runs out.
 - Error: inline error message with retry button, never blank screen. A feed that cannot be loaded says `피드를 불러올 수 없습니다`, with `다시 시도`; with one community, a failed list is the feed's error, not a notice on one tab. A post whose body failed is an error card (HomeView). In a card, a picture that did not load keeps its place and says `이미지를 불러오지 못했습니다` with `다시 시도`; a video says `동영상을 불러올 수 없습니다` with `탭하여 재시도`.
-- Empty state: message. ("게시글이 없습니다."; in 저장함, `저장한 게시물이 없어요` with a hint; in 차단된 이미지, `차단된 이미지가 없어요` with a hint.)
+- Empty state: message. ("게시글이 없습니다."; in 저장함, `저장한 게시물이 없어요` with a hint.)
 - Comments sheet: it opens only from a body that has arrived, so inside it there is no loading and no network state.
   - Body loading: the card's skeleton; no preview, no sheet.
   - Body error: the feed's error card with `다시 시도`; no preview, no sheet.
@@ -302,14 +275,12 @@ Home → ⋯ or long-press on a picture → 이미지 차단
   - Nothing to list, when the body left in a reload while the sheet was open: `댓글이 없습니다.`
 - Media menu: a row acts at once, the sheet closes, and what came of it is a toast.
   - `URL 복사`: `링크를 복사했어요`; when it failed, `링크를 복사하지 못했습니다`.
-  - `이미지 차단`: `이미지를 차단했어요`, with `취소`, which takes the block back and says `차단을 해제했어요`. When the block failed: `차단하지 못했어요`, and nothing to take back.
   - `갤러리에 저장`: `저장 중…` in the row while it runs; the sheet closes when it is done, and `저장했어요` says so. When the app lacks the gallery's permission, the sheet closes too and `갤러리 접근 권한이 필요해요. 시스템 설정에서 허용해주세요` says what to do. A save that was canceled, or is already running, puts the row back to idle.
   - `공유`: `준비 중…` in the row while it prepares; the sheet closes once the media is offered, and nothing is said. A share that was canceled, or is already running, puts the row back to idle.
   - Any other failure of a save or a share stays in its row, to be tapped to try again: `저장에 실패했어요 · 탭하여 재시도`, `공유에 실패했어요 · 탭하여 재시도`.
 - Saving a post: when the write failed, `저장하지 못했어요` or `저장을 취소하지 못했어요`; otherwise only the button changes.
 - The update of the app (§4): every step is said in the 버전 row itself, as a status or as an alert with `다시 시도`. The one toast is `설정을 열지 못했어요`, when the installer's settings screen cannot be opened.
 - `오류 정보 복사`: `오류 정보를 복사했어요`; when it failed, `오류 정보를 복사하지 못했습니다`.
-- 차단 해제: `차단을 해제했어요`; when it failed, `차단 해제에 실패했어요`, and the picture stays blocked.
 - Offline: no cached content and no "Last updated" banner; neither is planned unless the user asks (§9).
 - Adult content: no warning and no setting for one.
 
@@ -322,9 +293,8 @@ Home → ⋯ or long-press on a picture → 이미지 차단
 | Feed | Home `/`: the 웃긴자료 feed of 웃대 as inline cards (text, images, video); the body of each post fetched as the post is shown; paging; refresh by pull and from the way up; loading, error and empty states (§6) |
 | Image viewer | Full screen, swipe, pinch-zoom; for the images of a post's card and for the pictures of a comment |
 | Comments sheet | Reading only, opened from a card's preview |
-| Media of a card and of a comment | Image carousel; inline video, one at a time; the media menu (save to the gallery, share, copy the address, block an image); a comment's video opens full screen; a long-press on a comment's picture or video opens the menu |
+| Media of a card and of a comment | Image carousel; inline video, one at a time; the media menu (save to the gallery, share, copy the address); a comment's video opens full screen; a long-press on a comment's picture or video opens the menu |
 | Saving a post | `저장` / `저장 취소` and `링크 복사` on a card; 저장함 lists the saved posts |
-| Blocked images | `이미지 차단` in the media menu; 차단된 이미지 lists them, each with `차단 해제` |
 | Settings | The community switch, the version row, the source link |
 | Update of the app | The 버전 row of Settings: the newest release on GitHub, downloaded into the app and handed to the system's installer (§4) |
 | Shell | `shell/`: the WebView shell, with the relay (`@gyo-community/http`), the media plugin (`@gyo-community/media`), and — from 4.1.0 — the installed app's version (`@gyo-community/device-info`) and the installer of an APK (`@gyo-community/app-launcher`) |
@@ -352,18 +322,28 @@ The web app replaced the Flutter app in place — same package `com.keek_news.ap
 
 Two things are known to be lost or missing there. Both are open items, not promises:
 
-1. The web app does not read what the Flutter app saved: bookmarks, settings and blocked images start empty.
+1. The web app does not read what the Flutter app saved: bookmarks and settings start empty.
 2. From 4.1.0 on, the web app updates itself from the 버전 row of Settings (§4). A 4.0.0 shell cannot: it names the newer version and sends the reader to the Release page, so the step from 4.0.0 to 4.1.0 is installed by hand — the last one that is.
+
+Image blocking is not among them: that is a decision, not an open item. The Flutter app had it from 3.11.0, and across reposts from 3.13.0; the web app has none (§9, Dropped).
 
 ### Open
 
 - **A package the system refuses.** When the installer starts and Android refuses the package — a file damaged after its download, or an asset broken on the release — the row comes back to `다운로드 완료`, since the page cannot see what the system said. The reader has `업데이트 내용` and Android's own dialog. A plugin that tells a refusal from a cancel would close it.
-- **Reading what the Flutter app saved.** The web app keeps its own bookmarks, settings and blocked images in the storage of its page (`localStorage`), and starts empty.
+- **Reading what the Flutter app saved.** The web app keeps its own bookmarks and settings in the storage of its page (`localStorage`), and starts empty.
 - **An offline cache with a "Last updated" banner.** Not planned unless the user asks; the Flutter app never had one either.
 
 ### Dropped: the other communities (W-09)
 
 By the user's decision of 2026-11-28 the web app serves 웃대 alone (§1). 오늘의유머, 개드립, 뽐뿌, 보배드림, 루리웹 and 네이트판 are not planned for it; if they are ever wanted, they are designed and built anew, not resumed.
+
+### Dropped: image blocking
+
+By the owner's decision of 2026-11-28 the web app has no image blocking: no `이미지 차단` in the media menu, and no 차단된 이미지 screen or row. Every picture of a post or of a comment is shown, in the feed, in 저장함, in the viewer and in the comments sheet; a picture blocked before is visible again.
+
+The web app had the feature for a day, ported from the Flutter app for parity. Its block hid a picture at one address only. Hiding the same picture under another address, as the Flutter app did from 3.13.0, would have meant fetching every picture shown a second time in full through the relay: the page cannot read the pixels of a picture it shows, and the one thumbnail the site offers is a 120×90 box in which the letterbox, not the picture, decides the fingerprint.
+
+What the blocklist stored, `blocked_images` in the storage of the page, is neither read nor removed. The feature is not brought back unless the owner asks.
 
 ### Not planned
 
@@ -381,7 +361,7 @@ iOS (there is no iOS shell), and an image cache of the app's own.
 | A `v*` tag reaches every user | Whatever APK the Release holds is offered at once to every user: of the Flutter app, which checks `releases/latest`, and of the web app from 4.1.0, on the 버전 row when Settings opens. A 4.0.0 shell sends its reader to the Release page |
 | GitHub's API refuses | The row says `확인 실패` | GitHub is asked without an account, sixty times an hour from one address: once each time Settings opens, and never while a version is on its way. `다시 시도` asks again. Nothing else in the app depends on that API |
 | A release without its APK, or with a broken one | Nothing can be installed | The look fails, or the download does, or Android refuses the package. In each case nothing is installed over the user's app | A push to `master` never releases; the tag is pushed only when the user decides, and it releases nothing without its section in `RELEASE_NOTES.md`. The shell is built and signed on every change to `shell/` or the plugins, so a shell that does not build shows before any tag. The APK holds the shell alone: the web app it opens keeps deploying from `master`, so a fault in the web app is fixed without a release. |
-| The address the shell opens changes | Bookmarks, settings and blocked images stay behind: they live in the storage of the page, which belongs to one address | The address is fixed in the shell at build (`standalone` in `shell/gyo.config.json`), so it cannot change without a new APK. Moving it means moving the saved data too. |
+| The address the shell opens changes | Bookmarks and settings stay behind: they live in the storage of the page, which belongs to one address | The address is fixed in the shell at build (`standalone` in `shell/gyo.config.json`), so it cannot change without a new APK. Moving it means moving the saved data too. |
 
 ## 11. Success Metrics
 

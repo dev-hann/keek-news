@@ -22,7 +22,6 @@ const failedWith = (type: MediaSaveFailureType): MediaSaveResult => ({
 
 interface Actions {
   onCopy?: (target: MediaTarget) => void;
-  onBlock?: (target: MediaTarget) => void;
   onSave?: (target: MediaTarget) => Promise<MediaSaveResult>;
   onShare?: (target: MediaTarget) => Promise<MediaSaveResult>;
 }
@@ -32,7 +31,6 @@ type Mocks = { [K in keyof Actions]-?: Mock<NonNullable<Actions[K]>> };
 
 const everything = (): Mocks => ({
   onCopy: vi.fn(),
-  onBlock: vi.fn(),
   onSave: vi.fn(async () => saved),
   onShare: vi.fn(async () => saved),
 });
@@ -210,39 +208,10 @@ describe('MediaActionSheet', () => {
     expect(onCopy.mock.invocationCallOrder[0]).toBeLessThan(onClosed.mock.invocationCallOrder[0]);
   });
 
-  it('이미지 차단 is there for an image, as the action that changes something: it blocks, then closes', () => {
-    const onClosed = vi.fn();
-    const actions = everything();
-    render(<Page first={picture} onClosed={onClosed} actions={actions} />);
-
-    const block = row('이미지 차단');
-    expect(block.className).toContain('text-destructive');
-    expect(block.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-    expect(within(sheet()).queryByRole('alert')).toBeNull();
-
-    fireEvent.click(block);
-
-    expect(actions.onBlock).toHaveBeenCalledWith(picture);
-    expect(actions.onBlock.mock.invocationCallOrder[0]).toBeLessThan(
-      onClosed.mock.invocationCallOrder[0]
-    );
-    expect(onClosed).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    ['a video', clip],
-    ['an embed', embed],
-  ] as const)('offers no 이미지 차단 for %s, though the page can block', (_kind, target) => {
-    render(<Page first={target} onClosed={() => undefined} actions={everything()} />);
-
-    expect(within(sheet()).queryByRole('button', { name: '이미지 차단' })).toBeNull();
-    expect(row('URL 복사')).toBeTruthy();
-  });
-
-  it('offers no 이미지 차단 where the page cannot block', () => {
+  it('offers only URL 복사 where the page can only copy', () => {
     render(<Page first={picture} onClosed={() => undefined} actions={{ onCopy: vi.fn() }} />);
 
-    expect(within(sheet()).queryByRole('button', { name: '이미지 차단' })).toBeNull();
+    expect(within(sheet()).queryByRole('button', { name: '공유' })).toBeNull();
     expect(names()).toEqual(['닫기', 'URL 복사']);
   });
 
@@ -296,18 +265,17 @@ describe('MediaActionSheet', () => {
   it('names its rows in Korean, in the order of the Flutter sheet, with a line between two', () => {
     render(<Page first={picture} onClosed={() => undefined} actions={everything()} />);
 
-    expect(names()).toEqual(['닫기', '갤러리에 저장', '공유', 'URL 복사', '이미지 차단']);
+    expect(names()).toEqual(['닫기', '갤러리에 저장', '공유', 'URL 복사']);
     expect(within(sheet()).getAllByText('갤러리에 저장')).toHaveLength(1);
     expect(within(sheet()).getAllByText('공유')).toHaveLength(1);
     expect(within(sheet()).getAllByText('URL 복사')).toHaveLength(1);
-    expect(within(sheet()).getAllByText('이미지 차단')).toHaveLength(1);
-    expect(sheet().querySelectorAll('[data-slot="separator"]')).toHaveLength(4);
+    expect(sheet().querySelectorAll('[data-slot="separator"]')).toHaveLength(3);
   });
 
   it('a row is at least 44px high, and is named by what it says', () => {
     render(<Page first={picture} onClosed={() => undefined} actions={everything()} />);
 
-    for (const name of ['갤러리에 저장', '공유', 'URL 복사', '이미지 차단']) {
+    for (const name of ['갤러리에 저장', '공유', 'URL 복사']) {
       // 56px, as the rows of the Flutter sheet, and not the 32px of the button they are made of.
       expect(row(name).className).toContain('h-14');
       expect(row(name).className).not.toContain('h-8');

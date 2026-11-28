@@ -22,7 +22,7 @@ There is no `eslint-disable`, `@ts-ignore` or `@ts-expect-error` in the code; do
 2. Two values are the same thing by key, not by comparison. A post is `${community}:${id}` — `FeedItemKey`, made by `feedItemKey(item)` or `bookmarkKey(bookmark)`; a video is `${postKey}#${index}` — `VideoId`. Look things up by key (a `Map<FeedItemKey, …>`, a React `key`) and compare keys, never objects.
 3. Values are replaced, never mutated: `{ ...comment, replies }`, `new Map(state).set(key, entry)`, `[...items, ...fresh]`.
 4. A variant is told by one field — `ok` on a `Result`, `status` on a `PostDetail` (`'loaded'` or `'error'`), `type` on a `ContentBlock`. Narrow before reading: `if (result.ok)`, `detail?.status === 'loaded'`.
-5. What is stored keeps its stored shape in the model file, with its reader and its writer: `BookmarkJson` with `bookmarkFromJson` and `bookmarkToJson` in `bookmark.ts`, and `BlockedImageJson` likewise in `blocked_image.ts`. The shape is the one the Flutter app wrote, so that what it saved can be moved over unchanged. A reader takes `unknown`, checks every field and throws on a malformed entry; the repository catches that and skips the entry.
+5. What is stored keeps its stored shape in the model file, with its reader and its writer: `BookmarkJson` with `bookmarkFromJson` and `bookmarkToJson` in `bookmark.ts`. The shape is the one the Flutter app wrote, so that what it saved can be moved over unchanged. A reader takes `unknown`, checks every field and throws on a malformed entry; the repository catches that and skips the entry.
 
 ## Error Handling
 
@@ -50,7 +50,7 @@ if (result.ok) this.state = result.value;
 
 - `throw` belongs to the layers below a use case: `HtmlClient.get()` throws a `Failure`, and a model's `fromJson` throws a `TypeError`. `guard()` turns what is thrown into a failure; what it catches that is not a `Failure` becomes a `ServerFailure` carrying the error's text.
 - A failure says what is known: `new ServerFailure('HTTP 403', { statusCode: 403, headers, bodySnippet, requestPath })`.
-- A `catch` keeps what it caught and loses nothing else: skip one bad stored entry and answer the rest (`BookmarkImpl.getAll()`), answer `null` for an image whose bytes cannot be fetched (`ImageHashService.hashFor`), try the next way (`copyText`).
+- A `catch` keeps what it caught and loses nothing else: skip one bad stored entry and answer the rest (`BookmarkImpl.getAll()`), try the next way (`copyText`).
 - What the user has to know is said: a toast for an action (`media_actions.ts`, `post_actions.ts`), an error card for a post whose body did not come (`FeedErrorCard`), `role="alert"` on the message.
 
 ## Service and Parser Rules
@@ -84,7 +84,7 @@ if (result.ok) this.state = result.value;
 - A field of a props interface has a doc comment when its meaning is not its name.
 - A `//` comment says why: what is not obvious from the code, a design decision, the regression a line prevents.
 - Never a "what" comment that restates the code.
-- A behaviour kept from the Flutter app says so where it is kept (`// Dart's int is signed: …`, `as the Flutter app names them`). The app was Flutter until 2026-11-28 (its last version is the tag `v3.14.3`); the shape in which it stored things and the fingerprints it computed are kept, so that its data can be moved over and the same picture keeps its fingerprint.
+- A behaviour kept from the Flutter app says so where it is kept (`int.tryParse` of Dart in `html_service.ts`, `as the Flutter app names them` in `media_save_failure.ts`). The app was Flutter until 2026-11-28 (its last version is the tag `v3.14.3`); the shape in which it stored things is kept, so that its data can be moved over.
 
 ## Never Done
 

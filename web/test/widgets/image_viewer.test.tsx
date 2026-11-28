@@ -503,7 +503,7 @@ describe('ImageViewer closing', () => {
     expect(window.location.pathname).toBe('/');
   });
 
-  it('stays on its page when an image before it is blocked, and is the last one when that is beyond the end', () => {
+  it('stays on its page when an image before it leaves the list, and is the last one when that is beyond the end', () => {
     const onMore = vi.fn<(target: MediaTarget) => void>();
     const list = images(5);
     const props = { initialIndex: 2, onMore };

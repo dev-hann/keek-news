@@ -49,7 +49,7 @@ function pagesOf(images: string[], videos: VideoBlock[]): Page[] {
 interface FeedImageCarouselProps {
   /** The post the media belong to: it names each of its videos. */
   postKey: FeedItemKey;
-  /** The images, in order. Blocked ones are left out before this is given. */
+  /** The images, in order. */
   images: string[];
   /** The videos, after the images. */
   videos: VideoBlock[];
@@ -92,14 +92,14 @@ export function FeedImageCarousel({
   const settleTimer = useRef<number | undefined>(undefined);
   const [heights, setHeights] = useState<number[]>([]);
 
-  // The list can shrink under the pager, when an image is blocked: a page past its end is the last one.
+  // The list can change under the pager, when the body is read again: a page past its end is the last one.
   const shown = count === 0 ? 0 : Math.min(page, count - 1);
   if (shown !== page) setPage(shown);
 
   useEffect(() => {
     const element = scroller.current;
     if (element === null) return;
-    // Left past the end by a list that shrank: the pager goes to the page that is now the last.
+    // Left past the end by a list that got shorter: the pager goes to the page that is now the last.
     const end = (pages.length - 1) * element.clientWidth;
     if (element.scrollLeft > end) element.scrollTo({ left: end });
   }, [pages]);

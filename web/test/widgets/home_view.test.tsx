@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BlockedImage } from '../../src/model/blocked_image';
 import type { Bookmark } from '../../src/model/bookmark';
 import type { Comment } from '../../src/model/comment';
 import type { CommunityId } from '../../src/model/community';
@@ -38,31 +37,6 @@ const bookmarkUseCase = {
   }),
 };
 
-/** The blocklist use case the screens see, over a list the test controls. */
-const blocked: BlockedImage[] = [];
-/** Told when the list changed, as the repository tells the notifier. */
-const blocklistListeners = new Set<() => void>();
-const blockImageUseCase = {
-  changes: {
-    subscribe: (listener: () => void) => {
-      blocklistListeners.add(listener);
-      return () => blocklistListeners.delete(listener);
-    },
-  },
-  isHashBlocked: () => false,
-  getAll: vi.fn(async () => ({ ok: true, value: [...blocked] })),
-  add: vi.fn(async (url: string) => {
-    blocked.push({ url, blockedAt: new Date(0) });
-    blocklistListeners.forEach((listener) => listener());
-    return { ok: true, value: undefined } as const;
-  }),
-  remove: vi.fn(async (url: string) => {
-    const at = blocked.findIndex((image) => image.url === url);
-    if (at >= 0) blocked.splice(at, 1);
-    blocklistListeners.forEach((listener) => listener());
-    return { ok: true, value: undefined } as const;
-  }),
-};
 const savedMedia = { call: vi.fn() };
 const sharedMedia = { call: vi.fn() };
 const copyText = vi.fn();
@@ -126,8 +100,6 @@ async function loadHome(): Promise<void> {
   // A post always has a body to fetch: a test that cares replaces it for its own calls.
   fake.getPostDetail.mockImplementation(async (_community, id) => body(String(id)));
   saved.length = 0;
-  blocked.length = 0;
-  blocklistListeners.clear();
   savedMedia.call.mockReset();
   savedMedia.call.mockResolvedValue({ ok: true });
   sharedMedia.call.mockReset();
@@ -138,7 +110,6 @@ async function loadHome(): Promise<void> {
   vi.doMock('../../src/service/service_locator', () => ({
     feedUseCase: () => fake,
     bookmarkUseCase: () => bookmarkUseCase,
-    blockImageUseCase: () => blockImageUseCase,
     saveMediaUseCase: () => savedMedia,
     shareMediaUseCase: () => sharedMedia,
   }));
@@ -169,10 +140,6 @@ async function serveTwoCommunities(): Promise<void> {
 function layout(documentHeight: number): void {
   vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(documentHeight);
 }
-
-/** What the pictures of the page are asked for, as `src`, in the order of the page. */
-const pictureSources = (container: HTMLElement): (string | null)[] =>
-  [...container.querySelectorAll('img')].map((image) => image.getAttribute('src'));
 
 describe('HomeView', () => {
   beforeEach(async () => {
@@ -442,22 +409,6 @@ describe('HomeView', () => {
     expect(screen.getByRole('button', { name: /댓글 2개 모두 보기/ })).toBeTruthy();
   });
 
-  it('leaves a blocked image out of the post that shows it', async () => {
-    blocked.push({ url: 'https://e.com/blocked.jpg', blockedAt: new Date(0) });
-    fake.getMergedFeed.mockResolvedValue(ok(page([post('1')])));
-    fake.getPostDetail.mockResolvedValue({
-      ...body('1'),
-      contentBlocks: [],
-      imageUrls: ['https://e.com/blocked.jpg', 'https://e.com/shown.jpg'],
-    });
-    layout(5000);
-
-    const { container } = render(<HomeView onOpenSettings={() => undefined} />);
-
-    // The pager asks for the picture it shows, and never for the blocked one.
-    await waitFor(() => expect(pictureSources(container)).toEqual(['https://e.com/shown.jpg']));
-  });
-
   describe('the media of a post', () => {
     beforeAll(() => {
       // The viewer pages by scrolling its own element, and jsdom does not scroll.
@@ -507,7 +458,7 @@ describe('HomeView', () => {
       const sheet = (await waitFor(() => dialogNamed('미디어 메뉴'))) as HTMLElement;
       expect(
         [...sheet.querySelectorAll('button')].map((row) => row.textContent?.trim()).filter(Boolean)
-      ).toEqual(['갤러리에 저장', '공유', 'URL 복사', '이미지 차단']);
+      ).toEqual(['갤러리에 저장', '공유', 'URL 복사']);
 
       fireEvent.click(within(sheet).getByRole('button', { name: 'URL 복사' }));
 
@@ -538,24 +489,7 @@ describe('HomeView', () => {
       expect(sharedMedia.call.mock.calls[0][0].url).toBe('https://e.com/a.jpg');
     });
 
-    it('blocks the picture from the menu of the viewer: the viewer, now empty, closes and the card loses it', async () => {
-      fake.getPostDetail.mockResolvedValue(pictures(['https://e.com/a.jpg']));
-      const { container } = await shown();
-      fireEvent.click(screen.getByRole('button', { name: '1번째 이미지' }));
-      const viewer = (await waitFor(() => dialogNamed('이미지 보기'))) as HTMLElement;
-
-      fireEvent.click(within(viewer).getByRole('button', { name: '더보기' }));
-      const sheet = (await waitFor(() => dialogNamed('미디어 메뉴'))) as HTMLElement;
-      fireEvent.click(within(sheet).getByRole('button', { name: '이미지 차단' }));
-
-      await waitFor(() =>
-        expect(blockImageUseCase.add).toHaveBeenCalledWith('https://e.com/a.jpg')
-      );
-      await waitFor(() => expect(dialogs()).toHaveLength(0));
-      expect(container.querySelector('img[src="https://e.com/a.jpg"]')).toBeNull();
-    });
-
-    it('offers no 차단 for a video, only its address', async () => {
+    it('offers a video its address from the menu', async () => {
       fake.getPostDetail.mockResolvedValue({
         ...body('1'),
         contentBlocks: [
@@ -570,7 +504,6 @@ describe('HomeView', () => {
       fireEvent.click(await screen.findByRole('button', { name: '더보기' }));
 
       const sheet = (await waitFor(() => dialogNamed('미디어 메뉴'))) as HTMLElement;
-      expect(within(sheet).queryByRole('button', { name: '이미지 차단' })).toBeNull();
       expect(within(sheet).getByRole('button', { name: 'URL 복사' })).toBeTruthy();
     });
   });

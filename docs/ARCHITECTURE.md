@@ -10,7 +10,7 @@ Service → Repository → UseCase → Provider
 
 | Layer | Role | State |
 |------------|-----------------------------------|----------------|
-| **Service** | Fetching pages through the native relay and decoding them, the newest release of the app on GitHub, parsing helpers, the page's storage, image fingerprints — and `service_locator.ts`, where the dependencies are assembled | Caches only |
+| **Service** | Fetching pages through the native relay and decoding them, the newest release of the app on GitHub, parsing helpers, the page's storage — and `service_locator.ts`, where the dependencies are assembled | Caches only |
 | **Repository** | Reading one community's list and post pages; the stored bookmarks, blocked images and switched-on communities; saving and sharing media through the native plugin; the update of the app: what is installed, the download and the install | Caches only |
 | **UseCase** | Business rules, the error boundary, asking every community that is on at once | None |
 | **Provider** | The state of the screens: notifier classes on `StateNotifier`, the hooks that bind them, the actions a page hands to its widgets | **Sole holder** |
@@ -49,9 +49,8 @@ useCase   → service                     // skip Repo
 widget    → provider                    // a widget gets data and callbacks
 ```
 
-The code steps over these rules in four places:
+The code steps over these rules in three places:
 
-- `BlockImageUseCase` takes an `ImageHashService` next to its repository: `add(url)` computes the fingerprint of the image and writes both to the repository in one call.
 - `InlineVideoPlayer` (`widgets/inline_video_player.tsx`) reads the playback provider itself, with `useActiveVideo()` and `feedVideoPlaybackNotifier()`: which video may play is one piece of state for every player of the app, and no page passes it down.
 - `pages/relay_check_view.tsx` uses `HtmlClient` and `htmlClient()` of the service layer directly: the page tests the relay, which the layers in between hide.
 - `service/service_locator.ts` imports every `*_impl.ts` and every use case. It is the one place that knows the implementations (see Dependency Wiring).
@@ -86,7 +85,7 @@ export class BookmarkUseCase extends BaseUseCase {
 
 ## UseCase Rules
 
-1. **One use case per domain concept**, named after the noun: `FeedUseCase`, `BookmarkUseCase`, `BlockImageUseCase`, `SaveMediaUseCase`, `ShareMediaUseCase`, `UpdateUseCase` (`Feed` ✅, `GetFeed` ❌).
+1. **One use case per domain concept**, named after the noun: `FeedUseCase`, `BookmarkUseCase`, `SaveMediaUseCase`, `ShareMediaUseCase`, `UpdateUseCase` (`Feed` ✅, `GetFeed` ❌).
 2. **Several named methods, one per operation** — `getMergedFeed()`, `getPostDetail()` — and no `call()`. The code has one exception: the two media use cases have a single operation each, named `call(target)`, and extend nothing.
 3. **A method that can fail answers a `Result`** (`model/result.ts`) — the error boundary lives here, not in the Repository.
 4. **Repositories answer raw values and throw**; the use case catches with `guard()`.
@@ -182,7 +181,6 @@ new MediaSaveImpl(new Media()); // a provider making a repository
 | `MergedDetailNotifier` | The body of each post shown, by `FeedItemKey`: loading or loaded | `useMergedDetail()` |
 | `SettingsNotifier` | The communities the user has on | `useSettings()` |
 | `BookmarkNotifier` | The saved posts | `useBookmarks()` |
-| `BlockedImagesNotifier` | The blocked images, read again whenever the repository's `changes` stream fires | `useBlockedImages()` |
 | `FeedVideoPlaybackNotifier` | The one video of the feed that may be playing | `useActiveVideo()` |
 | `UpdateNotifier` | What the version row of Settings says: the status, the installed version, the release that can be installed, how far its download is. Looks on GitHub when Settings opens, and again on the way back from the system's installer | `useUpdate()` |
 
@@ -241,10 +239,10 @@ export function AppBar({ title }: AppBarProps) {
 
 ## Page Structure Rules
 
-1. **One component per page file** — a `*_view.tsx` exports the page and defines nothing else that renders: `HomeView`, `SettingsView`, `BookmarksView`, `BlockedImagesView`, `RelayCheckView`.
-2. **A page's props are navigation only** — `onBack`, `onOpenSettings`, `onOpenBookmarks`, `onOpenBlockedImages` — which `app.tsx` gives it.
+1. **One component per page file** — a `*_view.tsx` exports the page and defines nothing else that renders: `HomeView`, `SettingsView`, `BookmarksView`, `RelayCheckView`.
+2. **A page's props are navigation only** — `onBack`, `onOpenSettings`, `onOpenBookmarks` — which `app.tsx` gives it.
 3. **Helper functions are allowed** inside a page file; helper components go to `widgets/`.
-4. **Routing is `utils/router.ts` and `app.tsx`.** `navigate(to)` pushes the path and remembers where the page was scrolled, `usePathname()` gives the path shown, and `app.tsx` picks the page for it; a path the app does not have shows the feed. The paths are `/`, `/settings`, `/bookmarks`, `/blocked-images` and `/relay-check`.
+4. **Routing is `utils/router.ts` and `app.tsx`.** `navigate(to)` pushes the path and remembers where the page was scrolled, `usePathname()` gives the path shown, and `app.tsx` picks the page for it; a path the app does not have shows the feed. The paths are `/`, `/settings`, `/bookmarks` and `/relay-check`.
 
 ```tsx
 // ✅ Do — pages/bookmarks_view.tsx holds BookmarksView and nothing else
@@ -282,7 +280,6 @@ function BookmarkRow({ bookmark }: BookmarkRowProps) {
 | `CommunityRepo` — `HumorunivImpl` | The list and the post pages of 웃대 |
 | `FeedRepo` — `FeedImpl` | Which communities are switched on (`enabled_communities` in the page's storage) |
 | `BookmarkRepo` — `BookmarkImpl` | The saved posts (`bookmarks`) |
-| `BlockedImageRepo` — `BlockedImageImpl` | The blocked images (`blocked_images`); `changes` fires after every write |
 | `MediaSaveRepo` — `MediaSaveImpl` | The native media plugin: save to the gallery, share; one download per file at a time |
 | `UpdateRepo` — `UpdateImpl` | The installed version (`PackageInfo`), a download into the cache (`Downloader`), the installer of an APK (`ApkInstaller`), and — through `GitHubRemoteService` — the newest release on GitHub |
 
@@ -334,11 +331,10 @@ A service knows `model/` and the gyo plugins (`@gyo-community/http`, `@gyo-commu
 | `content_scanner.ts` | functions | Markup to `ContentBlock[]`: `scanContentFull` for the body of a post, `scanContentCompact` for a comment |
 | `media_classifier.ts` | functions | `classify(url)`, `unwrapDownloadPhp`, `extractYoutubeId` |
 | `local_storage_service.ts` with `browser_local_storage_service.ts` | interface and class | Key–value storage of the page's origin; a list is kept as JSON |
-| `image_hash_service.ts` | interface `ImageHashService`, class `FlutterImageHashService` | The dHash fingerprint of an image, fetched through the relay and read on a canvas |
 
 `HtmlClient` is a class without an interface: what depends on it takes `Pick<HtmlClient, 'get'>`. A few helpers of these files are not called by the app: `media_dedup.ts` as a whole is used by nothing, and `scanContent`, `isLoadableImage` and `attrOfAny` by tests only.
 
-Until 2026-11-28 the app was a Flutter app (its last version is the tag `v3.14.3`). The web code keeps some of what it did on purpose — the shape in which it stored things, the fingerprints it computed — which is why a comment names a Dart function and the hash service is called `FlutterImageHashService`.
+Until 2026-11-28 the app was a Flutter app (its last version is the tag `v3.14.3`). The web code keeps some of what it did on purpose — the shape in which it stored things — which is why a comment here and there names a Dart function.
 
 ---
 
@@ -352,7 +348,6 @@ There is no DI container. `web/src/service/service_locator.ts` exports one facto
 | `communityRepos()` | The `CommunityRepo` of every registered community, by id |
 | `feedUseCase()` | `FeedUseCase` over `communityRepos()` and a `FeedImpl` |
 | `bookmarkUseCase()` | `BookmarkUseCase` over a `BookmarkImpl` |
-| `blockImageUseCase()` | `BlockImageUseCase` over a `BlockedImageImpl` and a `FlutterImageHashService` |
 | `saveMediaUseCase()`, `shareMediaUseCase()` | The two media use cases over the one `MediaSaveImpl` |
 | `updateUseCase()` | `UpdateUseCase` over an `UpdateImpl`, which holds the one relay, a `GitHubRemoteService` and the three plugins of the update |
 

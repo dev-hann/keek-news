@@ -6,35 +6,12 @@ import type { MediaTarget } from '../model/media_target';
 import type { VideoId } from '../model/video_id';
 import { saveMediaUseCase, shareMediaUseCase } from '../service/service_locator';
 import { copyText } from '../utils/clipboard';
-import { blockedImagesNotifier } from './blocked_images_provider';
 
 /** Copies the address of a picture or a video, not of the post it is in, and says whether it did. */
 export async function copyMediaUrl(target: MediaTarget): Promise<void> {
   const copied = await copyText(target.url);
   if (copied) toast.success('링크를 복사했어요');
   else toast.error('링크를 복사하지 못했습니다');
-}
-
-/**
- * Hides the image at `url` from every post that shows it, and offers to take
- * that back: the row was tapped in a sheet, with no second look at the picture.
- */
-export async function blockImage(url: string): Promise<void> {
-  const result = await blockedImagesNotifier().block(url);
-  if (!result.ok) {
-    toast.error('차단하지 못했어요');
-    return;
-  }
-  toast.success('이미지를 차단했어요', {
-    action: { label: '취소', onClick: () => void unblockImage(url) },
-  });
-}
-
-/** Shows the image at `url` again. */
-export async function unblockImage(url: string): Promise<void> {
-  const result = await blockedImagesNotifier().unblock(url);
-  if (result.ok) toast.success('차단을 해제했어요');
-  else toast.error('차단 해제에 실패했어요');
 }
 
 /**
@@ -61,7 +38,7 @@ export function shareMedia(target: MediaTarget): Promise<MediaSaveResult> {
  * the full-screen viewer and the media menu. The feed and the bookmarks list
  * each have one of each; a page spreads them where its cards are.
  */
-export function useMediaOverlays(blockedUrls: Set<string>) {
+export function useMediaOverlays() {
   /** The images shown full screen, and the one that was opened. */
   const [viewer, setViewer] = useState<{ images: string[]; index: number } | null>(null);
   /** What the media menu acts on; null while it is closed. */
@@ -83,8 +60,7 @@ export function useMediaOverlays(blockedUrls: Set<string>) {
       onMore: setTarget,
     },
     viewer: {
-      // Blocked images leave the viewer while it is open; once none is left, the viewer asks to close.
-      images: viewer === null ? [] : viewer.images.filter((url) => !blockedUrls.has(url)),
+      images: viewer === null ? [] : viewer.images,
       initialIndex: viewer?.index ?? 0,
       open: viewer !== null,
       onClose: () => setViewer(null),
@@ -95,7 +71,6 @@ export function useMediaOverlays(blockedUrls: Set<string>) {
       open: target !== null,
       onClose: () => setTarget(null),
       onCopy: (media: MediaTarget) => void copyMediaUrl(media),
-      onBlock: (media: MediaTarget) => void blockImage(media.url),
       onSave: saveMedia,
       onShare: shareMedia,
     },

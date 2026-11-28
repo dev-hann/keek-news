@@ -93,7 +93,7 @@ const CHROME_POSITION =
   'rounded-full bg-black/60 px-3 py-1 text-sm font-medium text-white tabular-nums';
 
 interface ImageViewerProps {
-  /** The images to page through, in order. Blocked ones are left out before this is given. */
+  /** The images to page through, in order. */
   images: string[];
   /** The image shown first. */
   initialIndex: number;
@@ -107,8 +107,7 @@ interface ImageViewerProps {
 /**
  * The images of a post full screen, one at a time. The page only sets `open`
  * to false when `onClose` runs: system Back does that too, before it can
- * leave the page. A picture blocked meanwhile leaves, and the viewer closes
- * itself when nothing is left to show.
+ * leave the page.
  */
 export function ImageViewer({ images, initialIndex, open, onClose, onMore }: ImageViewerProps) {
   const showing = open && images.length > 0;

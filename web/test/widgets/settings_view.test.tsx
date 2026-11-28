@@ -1,24 +1,6 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BlockedImage } from '../../src/model/blocked_image';
-import { StateNotifier, useNotifierState } from '../../src/provider/state_notifier';
-
-/** The images the screen counts: the test fills the list, and can change it. */
-class Blocklist extends StateNotifier<BlockedImage[]> {
-  constructor(images: BlockedImage[] = []) {
-    super(images);
-  }
-
-  set(images: BlockedImage[]): void {
-    this.state = images;
-  }
-}
-
-const blocked = (url: string): BlockedImage => ({ url, blockedAt: new Date(2026, 10, 27) });
-
-let blocklist: Blocklist;
-
 /** Serves a second community for a test: the app gets it the way a real one would, through the registry. */
 async function serveTwoCommunities(): Promise<void> {
   vi.resetModules();
@@ -40,26 +22,19 @@ async function serveTwoCommunities(): Promise<void> {
   });
 }
 
-/** The screen over `blocked` images. Call it after the modules were reset. */
-async function loadSettings(
-  blocked: BlockedImage[] = []
-): Promise<typeof import('../../src/pages/settings_view')> {
-  blocklist = new Blocklist(blocked);
-  vi.doMock('../../src/provider/blocked_images_provider', () => ({
-    useBlockedImages: () => useNotifierState(blocklist),
-  }));
+/** The screen. Call it after the modules were reset. */
+async function loadSettings(): Promise<typeof import('../../src/pages/settings_view')> {
   return import('../../src/pages/settings_view');
 }
 
 function show(
   SettingsView: typeof import('../../src/pages/settings_view').SettingsView,
-  on: { onBack?: () => void; onOpenBookmarks?: () => void; onOpenBlockedImages?: () => void } = {}
+  on: { onBack?: () => void; onOpenBookmarks?: () => void } = {}
 ) {
   return render(
     <SettingsView
       onBack={on.onBack ?? (() => undefined)}
       onOpenBookmarks={on.onOpenBookmarks ?? (() => undefined)}
-      onOpenBlockedImages={on.onOpenBlockedImages ?? (() => undefined)}
     />
   );
 }
@@ -177,54 +152,32 @@ describe('SettingsView', () => {
     vi.doUnmock('../../src/provider/update_provider');
   });
 
-  it('groups the settings as 저장함 and 미디어 & 데이터 between the communities and 정보', async () => {
+  it('groups the settings as 저장함 between the communities and 정보', async () => {
     vi.resetModules();
     const { SettingsView } = await loadSettings();
 
     show(SettingsView);
 
-    expect(groupTitles()).toEqual(['커뮤니티', '저장함', '미디어 & 데이터', '정보']);
-    // The image cache is of the Flutter app: the web app has none.
+    expect(groupTitles()).toEqual(['커뮤니티', '저장함', '정보']);
+    // The image cache and the blocklist are of the Flutter app: the web app has neither.
     expect(screen.queryByText('이미지 캐시')).toBeNull();
+    expect(screen.queryByText('차단된 이미지')).toBeNull();
     // The icon of each row only decorates: the row is named by its title.
-    for (const title of ['저장한 게시물', '차단된 이미지']) {
+    for (const title of ['저장한 게시물']) {
       const row = screen.getByRole('button', { name: new RegExp(`^${title}`) });
       expect(within(row).getByText(title)).toBeTruthy();
       expect(row.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
     }
   });
 
-  it('opens the saved posts and the blocked images from their rows', async () => {
+  it('opens the saved posts from their row', async () => {
     vi.resetModules();
     const { SettingsView } = await loadSettings();
     const onOpenBookmarks = vi.fn();
-    const onOpenBlockedImages = vi.fn();
 
-    show(SettingsView, { onOpenBookmarks, onOpenBlockedImages });
+    show(SettingsView, { onOpenBookmarks });
 
     fireEvent.click(within(group('저장함')).getByRole('button', { name: '저장한 게시물' }));
     expect(onOpenBookmarks).toHaveBeenCalledTimes(1);
-    expect(onOpenBlockedImages).not.toHaveBeenCalled();
-
-    fireEvent.click(
-      within(group('미디어 & 데이터')).getByRole('button', { name: /^차단된 이미지/ })
-    );
-    expect(onOpenBlockedImages).toHaveBeenCalledTimes(1);
-    expect(onOpenBookmarks).toHaveBeenCalledTimes(1);
-  });
-
-  it('counts the blocked images, as the list stands', async () => {
-    vi.resetModules();
-    const { SettingsView } = await loadSettings([blocked('https://e.com/a.jpg')]);
-    show(SettingsView);
-
-    const row = (): HTMLElement => screen.getByRole('button', { name: /^차단된 이미지/ });
-    expect(within(row()).getByText('1개')).toBeTruthy();
-
-    act(() => blocklist.set([blocked('https://e.com/a.jpg'), blocked('https://e.com/b.jpg')]));
-    expect(within(row()).getByText('2개')).toBeTruthy();
-
-    act(() => blocklist.set([]));
-    expect(within(row()).getByText('0개')).toBeTruthy();
   });
 });

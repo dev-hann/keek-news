@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { BlockedImage } from '../../src/model/blocked_image';
 import type { Bookmark } from '../../src/model/bookmark';
 import type { Comment } from '../../src/model/comment';
 import type { CommunityId } from '../../src/model/community';
@@ -42,13 +41,6 @@ class SavedPosts extends StateNotifier<Bookmark[]> {
 
   remove(community: CommunityId, id: string): void {
     this.state = this.state.filter((b) => !(b.community === community && b.id === id));
-  }
-}
-
-/** The images the user blocked, as the screen sees them. */
-class Blocklist extends StateNotifier<BlockedImage[]> {
-  constructor(images: BlockedImage[] = []) {
-    super(images);
   }
 }
 
@@ -108,8 +100,6 @@ let BookmarksView: typeof import('../../src/pages/bookmarks_view').BookmarksView
 let savedPosts: SavedPosts;
 
 interface Screen {
-  /** The images the user blocked. */
-  blocked?: BlockedImage[];
   /** What the body of a post answers. The body itself, by default. */
   getPostDetail?: (id: string) => PostDetail | Promise<PostDetail>;
 }
@@ -127,14 +117,10 @@ async function loadBookmarks(saved: Bookmark[], screen: Screen = {}): Promise<vo
   copyText.mockReset();
   copyText.mockResolvedValue(true);
   savedPosts = new SavedPosts(saved);
-  const blocklist = new Blocklist(screen.blocked);
   vi.doMock('../../src/service/service_locator', () => ({ feedUseCase: () => fake }));
   vi.doMock('../../src/provider/bookmark_provider', () => ({
     bookmarkNotifier: () => savedPosts,
     useBookmarks: () => useNotifierState(savedPosts),
-  }));
-  vi.doMock('../../src/provider/blocked_images_provider', () => ({
-    useBlockedImages: () => useNotifierState(blocklist),
   }));
   vi.doMock('sonner', () => ({ toast }));
   vi.doMock('../../src/utils/clipboard', () => ({ copyText }));
@@ -309,25 +295,6 @@ describe('BookmarksView', () => {
     expect(titles()).toEqual(['제목 1']);
     expect(screen.queryByText('다시 시도')).toBeNull();
     expect(fake.getPostDetail).toHaveBeenCalledTimes(1);
-  });
-
-  it('hides an image the user blocked from the body of a saved post', async () => {
-    const A = 'https://example.com/uploads/a.jpg';
-    const B = 'https://example.com/uploads/b.jpg';
-    await loadBookmarks([saved('1')], {
-      blocked: [{ url: A, blockedAt: new Date(2026, 10, 27) }],
-      getPostDetail: (id) => body(id, { imageUrls: [A, B] }),
-    });
-
-    const { container } = render(<BookmarksView onBack={() => undefined} />);
-
-    // The pager asks for the picture it shows, and never for the blocked one.
-    await waitFor(() =>
-      expect(
-        [...container.querySelectorAll('img')].map((picture) => picture.getAttribute('src'))
-      ).toEqual([B])
-    );
-    expect(fake.getPostDetail).toHaveBeenCalledExactlyOnceWith('humoruniv', '1');
   });
 
   it('copies the address of a saved post on its site, and says so', async () => {

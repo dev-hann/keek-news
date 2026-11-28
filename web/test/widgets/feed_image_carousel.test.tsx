@@ -433,7 +433,7 @@ describe('FeedImageCarousel', () => {
     expect(FakeResizeObserver.latest).toBeNull();
   });
 
-  it('stays on the page at the same index when an image before it is blocked', () => {
+  it('stays on the page at the same index when an image before it leaves the list', () => {
     const { container, rerender } = render(
       <FeedImageCarousel postKey={postKey} images={[A, B, C, D]} videos={[]} />
     );
@@ -463,7 +463,7 @@ describe('FeedImageCarousel', () => {
     expect(scrollTo).toHaveBeenCalledWith({ left: 400 });
   });
 
-  it('shows nothing once every image is blocked, and starts again from the first one', () => {
+  it('shows nothing once the list is empty, and starts again from the first one', () => {
     const { container, rerender } = render(
       <FeedImageCarousel postKey={postKey} images={[A, B, C]} videos={[]} />
     );

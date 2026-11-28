@@ -7,7 +7,7 @@ Files and folders are `snake_case`, as they were in the Dart app the web app was
 | Layer | Pattern | Examples |
 |-------|---------|----------|
 | Service (functions) | `*_service.ts`, or what it is | `html_service.ts`, `content_scanner.ts`, `media_classifier.ts`, `media_dedup.ts`, `community_headers.ts` |
-| Service (interface) | `*_service.ts` | `local_storage_service.ts`, `image_hash_service.ts` |
+| Service (interface) | `*_service.ts` | `local_storage_service.ts` |
 | Service (class) | `<tech>_*_service.ts`, or `*_client.ts` | `browser_local_storage_service.ts`, `html_client.ts` |
 | Composition root | `service_locator.ts` | `service/service_locator.ts` |
 | Repository (interface) | `*_repo.ts` | `bookmark_repo.ts`, `community_repo.ts`, `feed_repo.ts` |
@@ -48,7 +48,7 @@ The tests of the pages and of `app.tsx` are in `web/test/widgets/`, beside the t
 
 | Layer | Interface | Implementation Class | Notes |
 |-------|---------------|---------------------|-------|
-| Service | `XxxService` | `<Tech>XxxService` | `LocalStorageService` / `BrowserLocalStorageService`, `ImageHashService` / `FlutterImageHashService`. `HtmlClient` is a class without an interface |
+| Service | `XxxService` | `<Tech>XxxService` | `LocalStorageService` / `BrowserLocalStorageService`. `HtmlClient` is a class without an interface |
 | Repository | `XxxRepo` | `XxxImpl` | `implements`; a community's `<Community>Impl extends HtmlCommunityRepo` |
 | UseCase | — | `XxxUseCase` | Named after the noun; `extends BaseUseCase`; methods named after the operation |
 | Provider | — | `XxxNotifier` | `extends StateNotifier<State>`; lives in a `*_provider.ts` |
@@ -56,8 +56,6 @@ The tests of the pages and of `app.tsx` are in `web/test/widgets/`, beside the t
 | Failure | `Failure` (abstract class) | `ServerFailure`, `NetworkFailure`, `ParseFailure` | `extends Failure` |
 | Widget | `XxxProps` | function `Xxx` | `FeedCardProps` / `FeedCard`; the props interface is not exported |
 | Screen | `XxxViewProps` | function `XxxView` | `HomeViewProps` / `HomeView` |
-
-The name `FlutterImageHashService` says what it is: the service computes the fingerprint the way the Flutter app did — the app was Flutter until 2026-11-28, and its last version is the tag `v3.14.3` — so that the same picture has the fingerprint it had there.
 
 ---
 
@@ -79,7 +77,7 @@ The name `FlutterImageHashService` says what it is: the service computes the fin
 | The one instance of a provider | `xxxNotifier()` | `mergedFeedNotifier()`, `bookmarkNotifier()`, `settingsNotifier()` |
 | A factory of the locator | `xxxUseCase()`, `xxxRepo()` | `feedUseCase()`, `mediaSaveRepo()`, `communityRepos()` |
 | A hook that reads a provider | `useXxx()` | `useMergedFeed()`, `useSettings()` |
-| An action a page hands to a widget | a verb | `copyPostLink()`, `toggleBookmark()`, `blockImage()` |
+| An action a page hands to a widget | a verb | `copyPostLink()`, `toggleBookmark()` |
 
 ### Method Naming
 
@@ -99,7 +97,7 @@ Every action callback a widget takes has the `on*` prefix. The page implements t
 | Callback | Used for |
 |----------|----------|
 | `onBack` | go back |
-| `onOpenSettings`, `onOpenBookmarks`, `onOpenBlockedImages` | open another page (a page's props) |
+| `onOpenSettings`, `onOpenBookmarks` | open another page (a page's props) |
 | `onRetry` | ask again for what failed |
 | `onCopyLink`, `onCopyError(error)` | copy the link of a post; the report of why its body failed |
 | `onToggleBookmark` | save or unsave |

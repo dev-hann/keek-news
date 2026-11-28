@@ -2,13 +2,11 @@ import { Bookmark } from 'lucide-react';
 import { useEffect } from 'react';
 import { feedItemFromBookmark, feedItemKey } from '../model/feed_item';
 import { commentVideoId } from '../model/video_id';
-import { useBlockedImages } from '../provider/blocked_images_provider';
 import { useBookmarks } from '../provider/bookmark_provider';
 import { useCommentsSheet } from '../provider/comments_sheet';
 import { mergedDetailNotifier, useMergedDetail } from '../provider/merged_feed_provider';
 import { useMediaOverlays } from '../provider/media_actions';
 import { copyPostError, copyPostLink, toggleBookmark } from '../provider/post_actions';
-import { filterBlockedPostDetail } from '../utils/blocked_image_filter';
 import { AppBar } from '../widgets/app_bar';
 import { CommentVideoViewer } from '../widgets/comment_video_viewer';
 import { CommentsSheet } from '../widgets/comments_sheet';
@@ -25,10 +23,9 @@ interface BookmarksViewProps {
 export function BookmarksView({ onBack }: BookmarksViewProps) {
   const bookmarks = useBookmarks();
   const details = useMergedDetail();
-  const blockedUrls = new Set(useBlockedImages().map((image) => image.url));
   const detail = mergedDetailNotifier();
-  const sheet = useCommentsSheet(details, blockedUrls);
-  const media = useMediaOverlays(blockedUrls);
+  const sheet = useCommentsSheet(details);
+  const media = useMediaOverlays();
 
   // As on the feed: a body is asked for unless it is already here, which is
   // read again when the bodies that were here are dropped.
@@ -53,12 +50,8 @@ export function BookmarksView({ onBack }: BookmarksViewProps) {
             const item = feedItemFromBookmark(bookmark);
             const key = feedItemKey(item);
             const entry = details.get(key);
-            // What the card may show: the body that arrived, without the images the user blocked.
-            const shown =
-              filterBlockedPostDetail(
-                entry?.status === 'loaded' ? entry.detail : null,
-                blockedUrls
-              ) ?? undefined;
+            // What the card may show: the body that arrived.
+            const shown = entry?.status === 'loaded' ? entry.detail : undefined;
             return (
               <FeedDetailCard
                 key={key}

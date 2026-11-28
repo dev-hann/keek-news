@@ -9,7 +9,7 @@ Android 셸(`../shell`)이 보여 주는 웹 앱이다. React + Vite + TypeScrip
     재시도하고, 실패는 진단을 담은 `ServerFailure` 또는 `NetworkFailure`로 돌려준다.
   - `service_locator.ts`: 커뮤니티별 요청 설정(주소·헤더·인코딩·쿠키 jar).
 - `src/model/` — 도메인 타입.
-- `src/pages/` — 화면: 홈(`/`), 설정(`/settings`), 저장함(`/bookmarks`), 차단 이미지(`/blocked-images`),
+- `src/pages/` — 화면: 홈(`/`), 설정(`/settings`), 저장함(`/bookmarks`),
   릴레이 검사(`/relay-check`).
 - `dev/relay-check-server.ts` — `vite dev`에서만 켜지는 검사용 엔드포인트.
 - `test/` — `src/`와 같은 구조의 Vitest 테스트.

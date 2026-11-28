@@ -19,7 +19,7 @@ The design system is shadcn/ui for React with Tailwind CSS 4, and `lucide-react`
 
 - **shadcn/ui (Radix) with Tailwind CSS 4.** Components live in `web/src/components/ui/`, are added with the shadcn CLI (`npx shadcn@latest add <name>`) and stay as the CLI writes them (`web/components.json`: CSS variables on, Lucide icons).
 - **Dark only, orange primary.** Tokens are the shadcn CSS variables, defined once in `web/src/index.css`: the dark set, on `:root`, with `color-scheme: dark`. There is no light set and no theme switch. No `.dark` class is put on the document, so the `dark:` variants in the code never apply.
-- **App root:** `web/src/app.tsx`. A page is chosen by path (`/`, `/settings`, `/bookmarks`, `/blocked-images`, `/relay-check`) through the browser history (`web/src/utils/router.ts`); Back leaves the page. An overlay over a page — the comments sheet, the image viewer, the video viewer of a comment, the media menu — pushes one history entry at the page's own address, carrying its own id (`web/src/utils/use_history_back.ts`): Back closes the frontmost overlay first, and only the next Back leaves the page. Overlays close before a page is left, the frontmost first.
+- **App root:** `web/src/app.tsx`. A page is chosen by path (`/`, `/settings`, `/bookmarks`, `/relay-check`) through the browser history (`web/src/utils/router.ts`); Back leaves the page. An overlay over a page — the comments sheet, the image viewer, the video viewer of a comment, the media menu — pushes one history entry at the page's own address, carrying its own id (`web/src/utils/use_history_back.ts`): Back closes the frontmost overlay first, and only the next Back leaves the page. Overlays close before a page is left, the frontmost first.
 - **System font of the device** (Noto Sans KR on Android). No web font is loaded.
 - **Touch targets of 44px:** shadcn's default button is 32px, so every interactive element is made `h-11` / `size-11` — through `ActionButton`, or the `className` of a button. The save button is an `ActionButton` (`size-11`); a row of the media menu is `h-14`; the buttons of the viewer and of a video are `size-11`.
 
@@ -37,7 +37,7 @@ shadcn color tokens are used throughout:
 | `background` | the page; the thumb of a switch; the play mark over the poster of a comment's video |
 | `border` | dividers and borders |
 | `ring` | the focus ring (`focus-visible:ring-ring/50`, `outline-ring/50`) |
-| `destructive` | error states, destructive actions (`이미지 차단`; a row of the media menu that failed) |
+| `destructive` | error states: the icon and the words of an error, and a row of the media menu that failed. No action at rest is in this colour |
 | `popover` | the surface of a toast, through the shadcn `Toaster` |
 | `input` | the track of a switch that is off |
 
@@ -69,11 +69,10 @@ No central spacing tokens. Use raw values: Tailwind classes (`p-4`, `gap-3`).
 - **8pt grid** convention: prefer multiples of 4 (`4`, `8`, `12`, `16`, `24`). Tailwind's unit is 4px: `p-4` is 16, `gap-3` is 12.
 - **Minimum touch target:** 44px (`h-11`, `size-11`).
 - **Screen horizontal padding:** `16` (`px-4`).
-- **Width:** the feed and 저장함 are at most `max-w-2xl`, centred, with `gap-3` between two cards; 설정 and 차단된 이미지 span the screen.
+- **Width:** the feed and 저장함 are at most `max-w-2xl`, centred, with `gap-3` between two cards; 설정 spans the screen.
 - **App bar** (`AppBar`): sticky, 56px high (`h-14`), `bg-card` with a 1px `border-b`; a back arrow (`size-11`) where there is a way back; the title is plain text, never a button.
 - **Corners:** every rounded corner is measured from one token, `--radius` (`0.625rem`, 10px, in `web/src/index.css`): `rounded-md` is 8px (a skeleton), `rounded-lg` 10px (a small picture, a button), `rounded-xl` 14px (a card, the top edge of a sheet), `rounded-full` for what is round (the position pill, the buttons of the viewer and of a video). The one corner off the token is the `BEST` badge, which keeps Tailwind's own `rounded` (4px).
-- **Thumbnail sizes:** Three tiers — `48`, `72`, `120` (`size-12`, `size-18`, `size-30`). The media of a comment is the `72` tier, by height (`h-18`). The thumbnail of a blocked image is the `72` tier, a square; the picture a saved post kept from its listing is the `48` tier.
-- **Blocked image thumbnail** (`BlockedImageTile`): 72px square (`size-18`), `rounded-lg`, `bg-muted`. The picture is shown unfiltered, filling the box. While it loads the box stays empty; when it fails the box shows Lucide `ImageOff` (`size-8`, `muted-foreground`) — never a broken picture.
+- **Thumbnail sizes:** Two tiers — `48` and `72` (`size-12`, `size-18`). The media of a comment is the `72` tier, by height (`h-18`); the picture a saved post kept from its listing is the `48` tier. The page of a pager is no thumbnail: it is at least 120px tall (Media of a card, below).
 - **Media of a card:** a page of the pager is a box as wide as the card, as tall as the picture it shows — square until the size of the picture is known, then its ratio — between 120px and 600px. Until the size is known the box is the placeholder: `bg-muted`, under a `Skeleton` with no corner (`rounded-none`). While the body of a post is still coming, the card holds a `Skeleton` of `min(600px, 66vh)` in the place of its media. A video's stage holds 16:9, or the ratio known for the video, and the video is letterboxed in it (`object-contain`). The pager is as tall as the page shown.
 - **A sheet** (`BottomSheet`): `16` from the left and right edges (`px-4`), a 44px close button (`size-11`), and a 1px `border-t` on its top edge. The comments sheet fills `70dvh`; the media menu is as high as its rows, at most `85dvh`. A row of the media menu is 56px high (`h-14`), with a `Separator` between two. In the comments sheet a reply sits one step further in per depth (`depth × 16`, `pl-4`), with a 1px `border` line on its left.
 - **Community tab bar** (`CommunityTabBar`): 56px high (`h-14`), `bg-card` with a 1px `border-b`, holding chips of 44px (`h-11`, `rounded-full`), one per community that is on, named by its short name. It shows only with two or more communities on; the app serves one.
@@ -124,8 +123,8 @@ Components live in `web/src/widgets/`. Flat directory (no atoms/molecules/organi
 - No additional components in a `*_view.tsx` file — extract to the widgets directory.
 - A control that does nothing is never shown: an action appears with the screen that performs it.
 - The comments sheet keeps to it. It has no drag handle, since it cannot be dragged. Nothing in it writes, recommends or logs in. The media of a comment is tappable where the page opens something with it: a picture opens the image viewer, the poster of a video carries a play icon and opens the video viewer, and a long-press opens the media menu (`utils/use_long_press.ts`, which the pager and the viewer's stage use as well). Where a page opens nothing, the thumbnail stays a plain picture with no icon.
-- The media menu (`MediaActionSheet`) keeps to it. Its rows come in a fixed order, and a row that cannot act is not drawn: `갤러리에 저장` for an image or a video, never for an outside embed; `공유` and `URL 복사` for every kind; `이미지 차단` for an image only, never for a video. Every sheet has its `닫기`. A running row is not a button: while a save or a share runs, the row is a status (`role="status"`), since nothing there can cancel it. The toast's `취소` comes only after an image was really blocked.
-- The card of a post keeps to it where the page gives it nothing to open: with no viewer to open, a picture is not a button; with no menu to open, there is no `⋯` button and no long-press. This is the case today for the thumbnail of a blocked image on 차단된 이미지, which has no preview to open yet.
+- The media menu (`MediaActionSheet`) keeps to it. Its rows come in a fixed order, and a row that cannot act is not drawn: `갤러리에 저장` for an image or a video, never for an outside embed; `공유` and `URL 복사` for every kind. Every sheet has its `닫기`. A running row is not a button: while a save or a share runs, the row is a status (`role="status"`), since nothing there can cancel it.
+- The card of a post keeps to it where the page gives it nothing to open: with no viewer to open, a picture is not a button; with no menu to open, there is no `⋯` button and no long-press.
 - A video keeps to it: no full-screen button where the document cannot go full screen; a clip the site made of a GIF, which has no sound and needs no way out of the card, has `재생` / `일시정지` only.
 
 ### Widget Inventory
@@ -154,7 +153,6 @@ Components live in `web/src/widgets/`. Flat directory (no atoms/molecules/organi
 | `BottomSheet` | a portal, a scrim (`bg-black/60`), a `bg-card` panel (`rounded-t-xl border-t`), `Button` ghost (close) + `Separator` |
 | `CommentsSheet` | `BottomSheet` + `CommentTile`s |
 | `MediaActionSheet` | `BottomSheet` + `Button` ghost rows (`h-14`) + `Separator` |
-| `BlockedImageTile` | a 72px `bg-muted` box with the picture, and `ActionButton` (`차단 해제`) |
 | `EmptyStateView` | a `div` (`role="status"`) with a Lucide icon |
 | `CommentTile` | `BestBadge` + `LinkText` |
 | `LinkText` | a plain `<a>` (`target="_blank"`) in `text-primary underline` for each address of a text |
@@ -179,8 +177,8 @@ Components live in `web/src/widgets/`. Flat directory (no atoms/molecules/organi
 ### Feedback
 
 - **Loading** is a `Skeleton` in the shape of what is coming — four `SkeletonFeedCard`s for a first page, a media box for a post's body — or a spinner (`LoaderCircle`, `animate-spin`, which does not turn under reduced motion). What loads says so through `role="status"` (`새로고침 중`, `게시글을 더 불러오는 중`) or, for a skeleton, `role="progressbar"`.
-- **An error** is said where it happened, as `role="alert"`: a Lucide icon (`CircleAlert`, `ImageOff`) — in `text-destructive` on a surface — the reason as text, and a `Button` outline (`다시 시도`) where there is something to try again. A failed row of the media menu is itself the alert, named for what to do (`저장 실패, 탭하여 재시도`).
-- **What came of an action** is a toast, never a dialog: `Toaster` (sonner) at the top centre, on the `popover` surface, gone after 2500ms; it carries an action only where one exists (`취소` after an image was blocked).
+- **An error** is said where it happened, as `role="alert"`: a Lucide icon (`CircleAlert`, in `text-destructive` on a surface) — the reason as text, and a `Button` outline (`다시 시도`) where there is something to try again. A failed row of the media menu is itself the alert, named for what to do (`저장 실패, 탭하여 재시도`).
+- **What came of an action** is a toast, never a dialog: `Toaster` (sonner) at the top centre, on the `popover` surface, gone after 2500ms; no toast of the app carries an action.
 - **Nothing to show** is `EmptyStateView`: a Lucide icon (`size-12`, `muted-foreground`), a message, and a hint of what there is to do about it.
 - **A state that toggles** changes the control itself and says so: `저장` becomes `저장 취소` with `aria-pressed`, `확대` becomes `원래 크기`, and on the version row `업데이트` becomes `취소`.
 - **The version row** (`UpdateRow`) says each step where it happens. Its status words are the whole announcement: `v4.0.0 · ` before them and the percent after them stay outside the `role="status"` element. A failure is a new `role="alert"` element, since changing the role of an element already on screen is not announced reliably. The line is held while it is empty, so the row keeps its height from its first frame. A toast only for what has no row to live in: `설정을 열지 못했어요`.
@@ -206,8 +204,7 @@ Icons are Lucide (`lucide-react`).
   - Pager: `더보기` for the `⋯` button, with `aria-haspopup="dialog"`; the position `이미지 N / M` as a status; `N번째 이미지` for the tap layer over each picture.
   - Video: `재생` / `일시정지`, `음소거` / `음소거 해제`, `전체 화면` / `전체 화면 종료`, and `재생 위치` for the scrubber, whose value is read as the time. Before the first tap the whole stage is one button, `재생`; after a failure, `탭하여 재시도`; while the controls are hidden, `컨트롤 표시`. A hidden control is not focusable.
   - Viewer: `닫기`; `확대` / `원래 크기` (with `aria-pressed`); `이전` and `다음`, switched off at the ends; `더보기`, with `aria-haspopup="dialog"`; the position `이미지 N / M` as a status; `N번째 이미지` as the `alt` of each picture.
-  - Media menu: `갤러리에 저장`, `공유`, `URL 복사`, `이미지 차단`; a running row `저장 중…` / `준비 중…` as a status; a failed row `저장 실패, 탭하여 재시도` / `공유 실패, 탭하여 재시도` as an alert.
-  - 차단된 이미지: `차단 해제`. The picture has no name of its own: the address next to it says what it is. `전체화면으로 보기` is not used yet — `BlockedImageTile` has that name ready for a preview button, but no page gives it one, so there the thumbnail is not a button.
+  - Media menu: `갤러리에 저장`, `공유`, `URL 복사`; a running row `저장 중…` / `준비 중…` as a status; a failed row `저장 실패, 탭하여 재시도` / `공유 실패, 탭하여 재시도` as an alert.
 - **The bars and the settings**, also in Korean: `뒤로` for the back arrow of the app bar, `설정` for the gear of Home, `맨 위로` for the floating button, `웃긴대학 보기` for the community switch, and the text of a settings row for the row itself. The version row: `업데이트`, `취소`, `다시 시도`, `설치`, `설정 열기`, `업데이트 내용`, and on a 4.0.0 shell `GitHub에서 받기`; what it says of a status is heard as `확인 중…`, `최신 버전`, `v4.1.0 사용 가능`, `다운로드 중`, `다운로드 실패`, `다운로드 완료`, `설치 권한 필요`, `설치 실패` or `확인 실패`.
 - **The version row keeps its focus and its number to itself:** one button, 44px, that changes its label instead of being replaced, so the focus stays on it through `업데이트`, `취소` and `다시 시도`. Before the shell has said what is installed, the row shows no number rather than one the reader may not have.
 - **The media menu has a way that is not a gesture:** the `⋯` button is a button, so the keyboard reaches it too (Tab, then Enter). The long-press only adds to that.

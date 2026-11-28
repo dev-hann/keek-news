@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommunityId } from '../../src/model/community';
 import type { MergedPage } from '../../src/model/merged_feed';
-import { blockedImagesPath, bookmarksPath, homePath, settingsPath } from '../../src/utils/router';
+import { bookmarksPath, homePath, settingsPath } from '../../src/utils/router';
 
 const emptyPage = (): MergedPage => ({ items: [], next: null, failedSources: new Set() });
 
@@ -20,7 +20,7 @@ const toast = { success: vi.fn(), error: vi.fn() };
 
 let App: typeof import('../../src/app').App;
 
-/** The app over nothing saved and nothing blocked. */
+/** The app over nothing saved. */
 async function loadApp(): Promise<void> {
   vi.resetModules();
   // Outside a shell, the version row of the settings asks nothing about a new version.
@@ -31,10 +31,6 @@ async function loadApp(): Promise<void> {
   vi.doMock('../../src/provider/bookmark_provider', () => ({
     bookmarkNotifier: () => ({ isBookmarked: () => false, toggle: async () => false }),
     useBookmarks: () => [],
-  }));
-  vi.doMock('../../src/provider/blocked_images_provider', () => ({
-    blockedImagesNotifier: () => ({ unblock: async () => ({ ok: true, value: undefined }) }),
-    useBlockedImages: () => [],
   }));
   vi.doMock('sonner', () => ({ toast, Toaster: () => null }));
   ({ App } = await import('../../src/app'));
@@ -61,14 +57,6 @@ describe('App', () => {
     expect(screen.getByText('저장한 게시물이 없어요')).toBeTruthy();
   });
 
-  it('shows 차단된 이미지 when it is opened at /blocked-images', () => {
-    window.history.replaceState(null, '', blockedImagesPath);
-    render(<App />);
-
-    expect(screen.getByRole('heading', { level: 1, name: '차단된 이미지' })).toBeTruthy();
-    expect(screen.getByText('차단된 이미지가 없어요')).toBeTruthy();
-  });
-
   it('opens 저장함 from its settings row at the top of the page, and 뒤로 returns to the settings', async () => {
     window.history.replaceState(null, '', settingsPath);
     render(<App />);
@@ -82,21 +70,6 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: '뒤로' }));
 
     // jsdom leaves the history entry a tick later.
-    await waitFor(() => expect(window.location.pathname).toBe(settingsPath));
-    expect(screen.getByRole('heading', { level: 1, name: '설정' })).toBeTruthy();
-  });
-
-  it('opens 차단된 이미지 from its settings row, and 뒤로 returns to the settings', async () => {
-    window.history.replaceState(null, '', settingsPath);
-    render(<App />);
-
-    fireEvent.click(screen.getByRole('button', { name: /^차단된 이미지/ }));
-
-    expect(window.location.pathname).toBe(blockedImagesPath);
-    expect(screen.getByRole('heading', { level: 1, name: '차단된 이미지' })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: '뒤로' }));
-
     await waitFor(() => expect(window.location.pathname).toBe(settingsPath));
     expect(screen.getByRole('heading', { level: 1, name: '설정' })).toBeTruthy();
   });

@@ -11,7 +11,7 @@ Guidelines for AI coding agents working on this project.
 - Development: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 - Product scope: [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md), [docs/DESIGN.md](docs/DESIGN.md)
 
-Current scope: **웃긴자료 (pds) board only.** The app is the web app (`web/`) shown by its Android shell (`shell/`), and it serves one community, 웃대 (humoruniv), by decision of the user (2026-11-28). Until that day the app was a Flutter app: its last version is the tag `v3.14.3`, and nothing of it is in the repository any more. Do not add another community, and do not bring Flutter back, unless the user asks for it.
+Current scope: **웃긴자료 (pds) board only.** The app is the web app (`web/`) shown by its Android shell (`shell/`), and it serves one community, 웃대 (humoruniv), by decision of the user (2026-11-28). Until that day the app was a Flutter app: its last version is the tag `v3.14.3`, and nothing of it is in the repository any more. Do not add another community, do not bring Flutter back, and do not bring image blocking back (dropped 2026-11-28, `docs/PRODUCT_PLAN.md` §9), unless the user asks for it.
 
 ## Key Files
 

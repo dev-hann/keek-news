@@ -4,7 +4,6 @@ import { Button } from '../components/ui/button';
 import { registeredCommunities, type CommunityId } from '../model/community';
 import { feedItemKey } from '../model/feed_item';
 import { commentVideoId } from '../model/video_id';
-import { useBlockedImages } from '../provider/blocked_images_provider';
 import { useBookmarks } from '../provider/bookmark_provider';
 import { useCommentsSheet } from '../provider/comments_sheet';
 import {
@@ -17,7 +16,6 @@ import {
 import { useMediaOverlays } from '../provider/media_actions';
 import { copyPostError, copyPostLink, toggleBookmark } from '../provider/post_actions';
 import { useSettings } from '../provider/settings_provider';
-import { filterBlockedPostDetail } from '../utils/blocked_image_filter';
 import { CommentsSheet } from '../widgets/comments_sheet';
 import { AppBar } from '../widgets/app_bar';
 import { CommentVideoViewer } from '../widgets/comment_video_viewer';
@@ -62,9 +60,8 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
       : feed.items;
   const detail = mergedDetailNotifier();
   const bookmarks = useBookmarks();
-  const blockedUrls = new Set(useBlockedImages().map((image) => image.url));
-  const sheet = useCommentsSheet(details, blockedUrls);
-  const media = useMediaOverlays(blockedUrls);
+  const sheet = useCommentsSheet(details);
+  const media = useMediaOverlays();
 
   const refreshSilently = useCallback(async () => {
     if (refreshingNow.current) return;
@@ -136,10 +133,7 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
         {visibleItems.map((item) => {
           const key = feedItemKey(item);
           const entry = details.get(key);
-          const shown =
-            entry?.status === 'loaded'
-              ? (filterBlockedPostDetail(entry.detail, blockedUrls) ?? undefined)
-              : undefined;
+          const shown = entry?.status === 'loaded' ? entry.detail : undefined;
           return (
             <FeedDetailCard
               key={key}
