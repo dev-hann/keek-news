@@ -29,7 +29,9 @@ npx changeset add
 
 ## 그 다음은 CI가 한다
 
-`master`에 올라온 changeset은 `deploy-web.yml`이 배포 전에 모아서 처리한다: 가장 큰 종류로 `version`을 올리고, 그 글들로 `CHANGELOG.md`에 절을 만들고, changeset 파일을 지운 뒤 `master`에 커밋한다. 그 커밋은 어떤 워크플로도 시작하지 않는다.
+`master`에 올라온 changeset은 `deploy-web.yml`이 배포 전에 모아서 처리한다: 가장 큰 종류로 `version`을 올리고, 그 글들로 `CHANGELOG.md`에 절을 만들고, changeset 파일을 지운 뒤 `master`에 커밋한다. 그 커밋은 어떤 워크플로도 시작하지 않는다: 제목에 `[skip ci]`가 있어서다.
+
+GitHub은 `[skip ci]`를 커밋 메시지 **어디에서든**, 본문에서도 찾는다. 그 표시가 있는 커밋의 푸시는 워크플로를 하나도 시작하지 않으니, 오류 없이 배포만 이루어지지 않는다. 설명하려고 커밋 메시지에 그 표시를 적지 않는다.
 
 ## 하지 말 것
 

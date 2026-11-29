@@ -53,6 +53,8 @@ npm run check --prefix web   # changeset check, lint, format check, typecheck, t
 
 All must pass, and every test passes: none is skipped (`it.skip`, `describe.skip`, `it.todo` and `test.only` are not used). Or run `make check`. Commit messages follow Conventional Commits; the `commit-msg` hook enforces them.
 
+A skip marker in a commit message — `[skip ci]` and its like — keeps the push from starting any workflow, and GitHub reads the whole message, the body included: the web app is not deployed, and nothing says so. Write it only when that is meant, and never to quote another commit's message.
+
 The changeset check is the first of them: a change to what ships under `web/` is committed with a changeset in `web/.changeset/`, or the commit does not happen. `cd web && npx changeset add` (`web/.changeset/README.md`).
 
 ## Commands
