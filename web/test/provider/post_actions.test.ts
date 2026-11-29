@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FeedItem } from '../../src/model/feed_item';
 import type { ErrorPostDetail } from '../../src/model/post_detail';
-import { ParseFailure } from '../../src/model/failures';
+import { ParseFailure, ServerFailure } from '../../src/model/failures';
+import { UNKNOWN } from '../../src/utils/error_report';
 
 const toast = { success: vi.fn(), error: vi.fn() };
 const copyText = vi.fn();
 const bookmarks = { isBookmarked: vi.fn(), toggle: vi.fn() };
+/** The update use case, as the shell answers it: whether it is there, and what version it tells. */
+const update = { canCheck: vi.fn(), installed: vi.fn() };
 
 let actions: typeof import('../../src/provider/post_actions');
 
@@ -26,6 +29,7 @@ beforeEach(async () => {
   vi.doMock('sonner', () => ({ toast }));
   vi.doMock('../../src/utils/clipboard', () => ({ copyText }));
   vi.doMock('../../src/provider/bookmark_provider', () => ({ bookmarkNotifier: () => bookmarks }));
+  vi.doMock('../../src/service/service_locator', () => ({ updateUseCase: () => update }));
   actions = await import('../../src/provider/post_actions');
 });
 
@@ -107,20 +111,57 @@ describe('copyPostError', () => {
     failure: new ParseFailure('본문 없음'),
   };
 
-  it('copies a report that names the version of the app and the version of the web app', async () => {
+  /** The report that was copied in the shell, which tells `version` — or fails to, on `null`. */
+  async function copiedInShell(version: string | null): Promise<string> {
+    update.canCheck.mockReturnValue(true);
+    update.installed.mockResolvedValue(
+      version === null
+        ? { ok: false, failure: new ServerFailure('device_info answered nothing') }
+        : { ok: true, value: { version, support: 'native' } }
+    );
     copyText.mockResolvedValue(true);
 
     await actions.copyPostError(post, error);
 
     expect(copyText).toHaveBeenCalledTimes(1);
-    const [report] = copyText.mock.calls[0];
+    return copyText.mock.calls[0][0];
+  }
+
+  it('names the version that is installed — the one the 앱 버전 row of Settings names — and the web app’s', async () => {
+    const report = await copiedInShell('4.1.0');
+
     expect(report).toContain('게시글ID: 7');
-    expect(report).toContain(`앱버전: ${__APP_VERSION__}`);
+    expect(report).toContain('앱버전: 4.1.0');
     expect(report).toContain(`웹버전: ${__WEB_VERSION__}`);
     expect(toast.success).toHaveBeenCalledWith('오류 정보를 복사했어요');
   });
 
+  it('on a shell that stayed at its last manual version, names that one, not the version of the build', async () => {
+    const report = await copiedInShell('4.0.0');
+
+    expect(report).toContain('앱버전: 4.0.0');
+    expect(report).not.toContain(`앱버전: ${__APP_VERSION__}`);
+  });
+
+  it('outside the shell: the version of the build, and the shell is not asked', async () => {
+    update.canCheck.mockReturnValue(false);
+    copyText.mockResolvedValue(true);
+
+    await actions.copyPostError(post, error);
+
+    expect(update.installed).not.toHaveBeenCalled();
+    expect(copyText.mock.calls[0][0]).toContain(`앱버전: ${__APP_VERSION__}`);
+  });
+
+  it('on a shell that could not tell: not known, and never another number in its place', async () => {
+    const report = await copiedInShell(null);
+
+    expect(report).toContain(`앱버전: ${UNKNOWN}`);
+    expect(report).not.toContain(`앱버전: ${__APP_VERSION__}`);
+  });
+
   it('says so when the copy did not work', async () => {
+    update.canCheck.mockReturnValue(false);
     copyText.mockResolvedValue(false);
 
     await actions.copyPostError(post, error);

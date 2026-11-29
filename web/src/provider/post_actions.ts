@@ -4,8 +4,9 @@ import { findCommunity } from '../model/community';
 import type { FeedItem } from '../model/feed_item';
 import type { ErrorPostDetail } from '../model/post_detail';
 import { resolveAbsolute } from '../model/url_builder';
+import { updateUseCase } from '../service/service_locator';
 import { copyText } from '../utils/clipboard';
-import { formatErrorReport } from '../utils/error_report';
+import { UNKNOWN, formatErrorReport } from '../utils/error_report';
 import { bookmarkNotifier } from './bookmark_provider';
 
 /** Copies the address of the post, and says whether it did. */
@@ -23,12 +24,26 @@ export async function copyPostError(post: FeedItem, error: ErrorPostDetail): Pro
     url: resolveAbsolute(post.community, post.url),
     title: post.title,
     failure: error.failure,
-    appVersion: __APP_VERSION__,
+    appVersion: await installedAppVersion(),
     webVersion: __WEB_VERSION__,
   });
   const copied = await copyText(report);
   if (copied) toast.success('오류 정보를 복사했어요');
   else toast.error('오류 정보를 복사하지 못했습니다');
+}
+
+/**
+ * The version of the app that a report names: the one that is installed, as the 앱 버전 row of
+ * Settings reads it from the shell. The web app is built once for every shell, so the version it
+ * was built with (`__APP_VERSION__`) is what the newest shell has, not the one at hand. Where there
+ * is no shell to ask, a page in a browser, that is all there is to name; where the shell could not
+ * tell, it is not known, and no other number is put in its place.
+ */
+async function installedAppVersion(): Promise<string> {
+  const useCase = updateUseCase();
+  if (!useCase.canCheck()) return __APP_VERSION__;
+  const installed = await useCase.installed();
+  return installed.ok ? installed.value.version : UNKNOWN;
 }
 
 /**

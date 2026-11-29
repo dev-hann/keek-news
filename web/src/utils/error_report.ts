@@ -1,5 +1,8 @@
 import type { Failure, HttpDiagnostics } from '../model/failures';
 
+/** What the report says where the app could not know a value. */
+export const UNKNOWN = '(알 수 없음)';
+
 export interface ErrorReportInput {
   communityLabel: string;
   postId: string;
@@ -7,6 +10,10 @@ export interface ErrorReportInput {
   title?: string | null;
   failure: Failure;
   stage?: string;
+  /**
+   * The version of the app that is installed, the one the 앱 버전 row of Settings names — or, where
+   * there is no shell to ask, the one the web app was built with. `UNKNOWN` where it could not be read.
+   */
   appVersion?: string | null;
   webVersion?: string | null;
   now?: Date;
@@ -33,7 +40,7 @@ export function formatErrorReport(input: ErrorReportInput): string {
     `커뮤니티: ${input.communityLabel}`,
     `게시글ID: ${input.postId}`,
     `URL: ${input.url}`,
-    `타이틀: ${input.title ?? '(알 수 없음)'}`,
+    `타이틀: ${input.title ?? UNKNOWN}`,
     `오류유형: ${failure.kind}`,
     `메시지: ${failure.message}`,
     ...(failure.http ? diagnosticLines(failure.http) : []),
