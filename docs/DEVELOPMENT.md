@@ -80,7 +80,7 @@ The layers of `web/src/` are described in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 - **The web app is a static site.** `npm run build --prefix web` writes `web/dist`; a Cloudflare Worker holds those files and runs no code (`web/wrangler.jsonc`), answering with `index.html` where there is no file. The shell's `standalone` profile opens the deployed address, so a change to `web/` reaches every installed app without a new APK. Deploying by hand: [`web/README.md`](../web/README.md) (배포).
 - **GitHub Actions does both on a push to `master`.** A change under `web/` is checked, built and deployed (`deploy-web.yml`); a change under `shell/` or to the gyo plugins builds the signed APK (`build-shell.yml`).
-- **A release is a pushed `v<version>` tag.** The tag must equal `version` in `shell/gyo.config.json`, and the notes of the release are the tag's section of `RELEASE_NOTES.md`; a tag without one is not released. The Release goes to every user of the app: pushing the tag is the user's decision, not a step of development. Details: [`README.md`](../README.md) (배포) and `shell/README.md` (릴리스).
+- **A release is a pushed `v<version>` tag.** The tag must equal `version` in `shell/gyo.config.json`, and the notes of the release are the tag's section of `RELEASE_NOTES.md`; a tag without one is not released. A change that is not released yet, whatever the deployed web app already does, leaves its note under `## 다음 버전` of that file, which a release renames to its tag. The Release goes to every user of the app: pushing the tag is the user's decision, not a step of development. Details: [`README.md`](../README.md) (배포) and `shell/README.md` (릴리스).
 
 ## Checking on a Device
 

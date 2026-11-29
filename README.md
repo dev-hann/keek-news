@@ -29,5 +29,6 @@ make check                 # lint + 형식 + 타입 + 테스트 + 빌드. 커밋
 - **앱**: `shell/`이나 gyo 플러그인이 바뀌면 GitHub Actions(`build-shell.yml`)이 릴리스 키로 서명한
   APK를 빌드해 본다(릴리스는 하지 않는다). `v<버전>` 태그를 밀면 그 태그의 Release로 APK를 올린다.
   버전은 `shell/gyo.config.json`의 `version`·`versionCode`다. 릴리즈 노트는 `RELEASE_NOTES.md`의
-  `## v<버전>` 절이고, 그 절이 없는 태그는 릴리즈되지 않는다. 웹 앱을 손으로 배포하는 법은
-  `web/README.md`의 배포.
+  `## v<버전>` 절이고, 그 절이 없는 태그는 릴리즈되지 않는다. 아직 내보내지 않은 변경의 노트는 같은
+  파일 맨 위의 `## 다음 버전` 절에 쌓고, 릴리즈할 때 그 절의 제목을 `## v<버전> — 한 줄 요약`으로
+  바꾼다. 웹 앱을 손으로 배포하는 법은 `web/README.md`의 배포.

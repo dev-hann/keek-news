@@ -4,6 +4,17 @@ A release takes its notes from here. `build-shell.yml` looks for the section who
 with the tag, and a tag without one is not released. What follows the tag in the heading is the
 one-line summary; the lines under the heading are the notes, written for someone who uses the app.
 
+What is not released yet goes under `## 다음 버전`, at the top. A change to the web app reaches
+every user when it is deployed, and its note waits there for the next APK. To release, rename that
+heading to the tag and its one-line summary.
+
+## 다음 버전
+
+웹 앱으로 먼저 반영된 변경이에요. 앱을 다시 열 때부터 해당돼요.
+
+- 댓글의 큰 그림이 보이지 않던 것을 고쳤어요
+- **이미지 차단 기능을 뺐어요.** 설정의 `차단된 이미지`와 미디어 메뉴의 `이미지 차단`이 없어지고, 전에 차단한 그림은 다시 보여요
+
 ## v4.0.0 — 웹 앱으로 다시 만든 킥뉴스
 
 - 앱을 웹 앱과 Android 셸로 다시 만들었어요. 웹 쪽에서 바뀌는 부분은 앱을 다시 설치하지 않아도 다음 실행에 반영돼요
