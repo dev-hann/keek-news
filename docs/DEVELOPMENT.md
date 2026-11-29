@@ -34,7 +34,7 @@ In a plain browser the dev server shows the screens, but nothing comes from a co
 
 ```bash
 npm run test --prefix web   # all tests, once
-make check                  # lint + format check + typecheck + tests + build
+make check                  # changeset check + lint + format check + typecheck + tests + build
 ```
 
 One test file, and the conventions the tests follow: [TESTING_POLICY.md](TESTING_POLICY.md).
@@ -47,7 +47,7 @@ npm run typecheck --prefix web     # tsc -b
 npm run format:check --prefix web  # prettier --check .
 ```
 
-Must pass before committing. Both hooks — `.husky/pre-commit` and `.husky/pre-push` — run `make check`, which is these three, the tests and the build, so neither a commit nor a push goes through with a lint error, a type error, a failing test or a failing build. `make fix` formats and applies ESLint's fixes; `make clean` removes what a check leaves behind.
+Must pass before committing. Both hooks — `.husky/pre-commit` and `.husky/pre-push` — run `make check`, which is the changeset check (a change to what ships under `web/` has its changeset in `web/.changeset/`), these three, the tests and the build, so neither a commit nor a push goes through with a change that has no changeset, a lint error, a type error, a failing test or a failing build. `make fix` formats and applies ESLint's fixes; `make clean` removes what a check leaves behind.
 
 Commit messages follow Conventional Commits. `.husky/commit-msg` accepts `feat|fix|refactor|test|docs|chore|style|ci|build|perf(scope): description`.
 
@@ -67,6 +67,7 @@ The Android shell is built by `gyo run` (a debug APK, for a device) and by GitHu
 | `web/` | The app: React 19, Vite, TypeScript, Tailwind 4, shadcn/ui, lucide-react; Vitest for the tests. Source in `web/src/`, tests in `web/test/`, page samples in `web/test/fixtures/`. |
 | `web/dev/relay-check-server.ts` | The harness of the relay check, served by the dev server only. |
 | `web/wrangler.jsonc` | How the web app is deployed: a Cloudflare Worker that holds `web/dist`. |
+| `web/.changeset/` | The changesets of the web app: one is committed with every change to what ships, in Korean. `deploy-web.yml` raises `version` of `web/package.json` from them and writes `web/CHANGELOG.md`. |
 | `shell/` | The Android shell, a gyo project. `shell/gyo.config.json` has its profiles, package name, version and icon; `shell/lib` is a symlink to `../web`. |
 | `docs/` | This documentation; [`AGENTS.md`](../AGENTS.md) is the index. |
 | `.github/workflows/` | `deploy-web.yml` and `build-shell.yml`: the deploy of the web app and the build of the shell. |
@@ -79,7 +80,8 @@ The layers of `web/src/` are described in [ARCHITECTURE.md](ARCHITECTURE.md).
 ## Deploy and Release
 
 - **The web app is a static site.** `npm run build --prefix web` writes `web/dist`; a Cloudflare Worker holds those files and runs no code (`web/wrangler.jsonc`), answering with `index.html` where there is no file. The shell's `standalone` profile opens the deployed address, so a change to `web/` reaches every installed app without a new APK. Deploying by hand: [`web/README.md`](../web/README.md) (배포).
-- **GitHub Actions does both on a push to `master`.** A change under `web/` is checked, built and deployed (`deploy-web.yml`); a change under `shell/` or to the gyo plugins builds the signed APK (`build-shell.yml`).
+- **GitHub Actions does both on a push to `master`.** A change under `web/` is checked, versioned from its changesets, built and deployed (`deploy-web.yml`); a change under `shell/` or to the gyo plugins builds the signed APK (`build-shell.yml`).
+- **The web app has a version of its own**, `version` in `web/package.json`, never compared with the APK's and never tagged. A change to what ships under `web/` (`src/`, `index.html`, `public/`, the build's config, `package.json`, `package-lock.json`) is committed with a changeset — `cd web && npx changeset add`, in Korean; `web/.changeset/README.md` — or `make check` fails and nothing is deployed. `deploy-web.yml` raises the version and writes `web/CHANGELOG.md` from the changesets; neither is done by hand. Details: [`ARCHITECTURE.md`](ARCHITECTURE.md), The Version of the Web App.
 - **A release is a pushed `v<version>` tag.** The tag must equal `version` in `shell/gyo.config.json`, and the notes of the release are the tag's section of `RELEASE_NOTES.md`; a tag without one is not released. A change that is not released yet, whatever the deployed web app already does, leaves its note under `## 다음 버전` of that file, which a release renames to its tag. The Release goes to every user of the app: pushing the tag is the user's decision, not a step of development. Details: [`README.md`](../README.md) (배포) and `shell/README.md` (릴리스).
 
 ## Checking on a Device

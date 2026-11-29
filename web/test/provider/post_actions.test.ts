@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FeedItem } from '../../src/model/feed_item';
+import type { ErrorPostDetail } from '../../src/model/post_detail';
+import { ParseFailure } from '../../src/model/failures';
 
 const toast = { success: vi.fn(), error: vi.fn() };
 const copyText = vi.fn();
@@ -94,5 +96,35 @@ describe('copyPostLink', () => {
     await actions.copyPostLink(post);
 
     expect(toast.error).toHaveBeenCalledWith('링크를 복사하지 못했습니다');
+  });
+});
+
+describe('copyPostError', () => {
+  const error: ErrorPostDetail = {
+    id: 7,
+    community: 'humoruniv',
+    status: 'error',
+    failure: new ParseFailure('본문 없음'),
+  };
+
+  it('copies a report that names the version of the app and the version of the web app', async () => {
+    copyText.mockResolvedValue(true);
+
+    await actions.copyPostError(post, error);
+
+    expect(copyText).toHaveBeenCalledTimes(1);
+    const [report] = copyText.mock.calls[0];
+    expect(report).toContain('게시글ID: 7');
+    expect(report).toContain(`앱버전: ${__APP_VERSION__}`);
+    expect(report).toContain(`웹버전: ${__WEB_VERSION__}`);
+    expect(toast.success).toHaveBeenCalledWith('오류 정보를 복사했어요');
+  });
+
+  it('says so when the copy did not work', async () => {
+    copyText.mockResolvedValue(false);
+
+    await actions.copyPostError(post, error);
+
+    expect(toast.error).toHaveBeenCalledWith('오류 정보를 복사하지 못했습니다');
   });
 });

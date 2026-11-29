@@ -14,9 +14,11 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url).href) },
   },
   define: {
-    // The version the app shows is the app's, not the web package's: the one the
-    // shell is released under. It is bumped there, once, for both.
+    // Two versions, never compared. The app's is the one the shell is released under, bumped
+    // with the APK; the web app's is its own, raised by Changesets at each deploy
+    // (docs/ARCHITECTURE.md, The Version of the Web App).
     __APP_VERSION__: JSON.stringify(require('../shell/gyo.config.json').version),
+    __WEB_VERSION__: JSON.stringify(require('./package.json').version),
   },
   server: {
     host: true,

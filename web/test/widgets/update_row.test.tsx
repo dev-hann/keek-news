@@ -37,7 +37,7 @@ function show(change: Partial<UpdateState>) {
 }
 
 /** The line under the title, as one reads it. */
-const subtitle = (): string => screen.getByText('버전').nextElementSibling?.textContent ?? '';
+const subtitle = (): string => screen.getByText('앱 버전').nextElementSibling?.textContent ?? '';
 
 describe('UpdateRow', () => {
   it('outside the shell: the version of the build, and nothing else', () => {
@@ -53,7 +53,7 @@ describe('UpdateRow', () => {
   it('before the shell said what is installed: the title, and an empty second line', () => {
     const { container } = show({ status: 'checking', version: null });
 
-    expect(screen.getByText('버전')).toBeTruthy();
+    expect(screen.getByText('앱 버전')).toBeTruthy();
     expect(subtitle()).toBe('');
     expect(container.querySelector('.animate-spin')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();

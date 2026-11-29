@@ -102,16 +102,41 @@ describe('SettingsView', () => {
     vi.doUnmock('../../src/model/community');
   });
 
-  it('shows the version and where the source code is', async () => {
+  it('shows the two versions, the app’s and the web app’s, in that order, and the source code', async () => {
     vi.resetModules();
     const { SettingsView } = await loadSettings();
 
     show(SettingsView);
+    const info = group('정보');
+    // Each row is found by its title: the two lines would read alike if the two versions met.
+    const lineOf = (title: string): string =>
+      within(info).getByText(title).nextElementSibling?.textContent ?? '';
 
-    expect(screen.getByText(`v${__APP_VERSION__}`)).toBeTruthy();
-    const source = screen.getByRole('link', { name: /소스 코드/ });
+    expect(lineOf('앱 버전')).toBe(`v${__APP_VERSION__}`);
+    expect(lineOf('웹 버전')).toBe(`v${__WEB_VERSION__}`);
+    const source = within(info).getByRole('link', { name: /소스 코드/ });
     expect(source).toHaveProperty('href', 'https://github.com/dev-hann/keek-news');
     expect(source).toHaveProperty('target', '_blank');
+
+    const text = info.textContent ?? '';
+    expect(text.indexOf('앱 버전')).toBeLessThan(text.indexOf('웹 버전'));
+    expect(text.indexOf('웹 버전')).toBeLessThan(text.indexOf('소스 코드'));
+  });
+
+  it('the web version row says its number and nothing else: no status, nothing to tap', async () => {
+    vi.resetModules();
+    const { SettingsView } = await loadSettings();
+
+    show(SettingsView);
+    const title = within(group('정보')).getByText('웹 버전');
+    const row = title.parentElement?.parentElement as HTMLElement;
+
+    expect(row.tagName).toBe('DIV');
+    expect(within(row).queryByRole('status')).toBeNull();
+    expect(within(row).queryByRole('alert')).toBeNull();
+    expect(row.querySelector('button, a, [role="button"]')).toBeNull();
+    // Its icon only decorates: the row is read by its title and its number.
+    expect(row.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
   });
 
   it('asks about a new version each time the settings open, and gives the version row its taps', async () => {

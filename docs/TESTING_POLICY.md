@@ -6,7 +6,7 @@ Write tests for all new logic. Tests are Vitest and live under `web/test/`. See 
 
 Every implementation step is followed by the tests of what it touched: `npx vitest run <file>` from `web/` for one file, `npm run test --prefix web` for all of them. Write a test, see it fail, implement, see it pass, refactor. For a type or a constant, the test written beside the code is enough.
 
-`make check` runs lint, format check, typecheck, tests and the build. Both hooks run it, the pre-commit and the pre-push hook, so no commit and no push goes through with a failing test.
+`make check` runs the changeset check, lint, format check, typecheck, tests and the build. Both hooks run it, the pre-commit and the pre-push hook, so no commit and no push goes through with a failing test.
 
 ### No-Skip Rule (enforced)
 
@@ -218,7 +218,7 @@ Parsers never throw for missing markup.
 
 | Command | Purpose |
 |---------|---------|
-| `make check` | Lint, format check, typecheck, all tests and the build — what the hooks run |
+| `make check` | Changeset check, lint, format check, typecheck, all tests and the build — what the hooks run |
 | `npm run test --prefix web` | All tests once (`vitest run`) |
 | `npx vitest run test/widgets/feed_card.test.tsx` (from `web/`) | One test file |
 | `npx vitest run test/provider` (from `web/`) | One folder |

@@ -8,6 +8,7 @@ export interface ErrorReportInput {
   failure: Failure;
   stage?: string;
   appVersion?: string | null;
+  webVersion?: string | null;
   now?: Date;
 }
 
@@ -39,6 +40,7 @@ export function formatErrorReport(input: ErrorReportInput): string {
     `단계: ${input.stage ?? 'detail_fetch'}`,
     `시간: ${localTimestamp(input.now ?? new Date())}`,
     ...(input.appVersion ? [`앱버전: ${input.appVersion}`] : []),
+    ...(input.webVersion ? [`웹버전: ${input.webVersion}`] : []),
   ];
   return lines.join('\n');
 }

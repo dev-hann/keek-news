@@ -24,6 +24,7 @@ export async function copyPostError(post: FeedItem, error: ErrorPostDetail): Pro
     title: post.title,
     failure: error.failure,
     appVersion: __APP_VERSION__,
+    webVersion: __WEB_VERSION__,
   });
   const copied = await copyText(report);
   if (copied) toast.success('오류 정보를 복사했어요');

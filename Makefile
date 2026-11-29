@@ -1,6 +1,7 @@
 .PHONY: check check-web fix clean
 
-# What the pre-push hook runs: lint, format check, typecheck, tests and the build of the web app.
+# What the pre-commit and the pre-push hooks run: the changeset check, lint, format check,
+# typecheck, tests and the build of the web app.
 check: check-web
 
 check-web:

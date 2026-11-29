@@ -51,7 +51,7 @@ interface UpdateRowProps {
 }
 
 /**
- * The version row of the settings. It says what is installed and whether a newer version is
+ * The app version row of the settings. It says what is installed and whether a newer version is
  * there, and carries the one button that gets it: the row is never a button itself.
  */
 export function UpdateRow({
@@ -93,7 +93,7 @@ export function UpdateRow({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block">버전</span>
+        <span className="block">앱 버전</span>
         {/* The line is held while empty: the row keeps its height from its first frame. */}
         <span className="mt-0.5 block min-h-5 text-sm break-words text-muted-foreground">
           {read && `v${version}`}

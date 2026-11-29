@@ -22,6 +22,7 @@ Current scope: **웃긴자료 (pds) board only.** The app is the web app (`web/`
 - `web/src/utils/router.ts`, `web/src/app.tsx` — the paths, the navigation, and the page shown for a path
 - `web/src/index.css` — the tokens of the theme
 - `web/wrangler.jsonc` — how the web app is deployed (`web/README.md`, 배포)
+- `web/.changeset/` — the changesets of the web app: a change to what ships under `web/` is committed with one, in Korean. `deploy-web.yml` raises `version` of `web/package.json` from them and writes `web/CHANGELOG.md`; neither is done by hand ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), The Version of the Web App)
 - `web/test/helpers/fixtures.ts` — reads the page samples in `web/test/fixtures/`
 - `shell/` — the gyo WebView shell; its `lib/` is a symlink to `../web`; `shell/gyo.config.json` holds its profiles, package name, version and icon. See `shell/README.md`
 - `.github/workflows/` — `deploy-web.yml` (the web app to Cloudflare), `build-shell.yml` (the signed APK; a Release on a `v*` tag, with the notes of that tag's section of `RELEASE_NOTES.md`)
@@ -47,16 +48,18 @@ shadcn/ui for React with Tailwind (`web/src/components/ui/`, added with the shad
 The pre-commit and the pre-push hooks (husky) run:
 
 ```bash
-npm run check --prefix web   # lint, format check, typecheck, test, build
+npm run check --prefix web   # changeset check, lint, format check, typecheck, test, build
 ```
 
 All must pass, and every test passes: none is skipped (`it.skip`, `describe.skip`, `it.todo` and `test.only` are not used). Or run `make check`. Commit messages follow Conventional Commits; the `commit-msg` hook enforces them.
+
+The changeset check is the first of them: a change to what ships under `web/` is committed with a changeset in `web/.changeset/`, or the commit does not happen. `cd web && npx changeset add` (`web/.changeset/README.md`).
 
 ## Commands
 
 | Command                    | Description                                                                        |
 |----------------------------|------------------------------------------------------------------------------------|
-| `make check`               | lint + format check + typecheck + test + build of the web app (run before a commit) |
+| `make check`               | changeset check + lint + format check + typecheck + test + build of the web app (run before a commit) |
 | `make fix`                 | format + auto-fix lint                                                             |
 | `make clean`               | remove what a check leaves behind                                                  |
 | `npm run dev --prefix web` | the dev server, on port 3000                                                       |
@@ -90,7 +93,8 @@ A few places in the code step over these rules; [docs/ARCHITECTURE.md](docs/ARCH
 - Non-`on*` callback names on widget props
 - Raw colour values outside `web/src/index.css` for anything new (the community's `brandColor` and the tiers of `CountBadge` are what is there, not the example)
 - Writing anything per community outside the three registry places
-- Pushing a `v*` tag: it publishes the Release that every user of the app is offered. The user decides a release.
+- Committing a change to what ships under `web/` without a changeset in `web/.changeset/`, or raising `version` of `web/package.json` by hand: `deploy-web.yml` raises it, from the changesets
+- Pushing a `v*` tag — by hand, or through `changeset publish` or `changeset git-tag`: it publishes the Release that every user of the app is offered. The user decides a release.
 - Putting a secret or a private address in the repository: the release keys and the Cloudflare token are GitHub secrets, and this machine's Tailscale address stays out
 
 ## Commit Convention
@@ -119,4 +123,4 @@ chore: update dependencies
 8. **pages/** — `*_view.tsx`, the only place that reads providers
 9. **widgets/** — reusable UI, if needed: data and `on*` callbacks
 10. **Tests** — mirror `web/src/` under `web/test/`; run `make check`
-11. **Final check** — `make check` passes, then commit
+11. **Final check** — `make check` passes, with the changeset of what ships in `web/.changeset/` beside the code; then commit

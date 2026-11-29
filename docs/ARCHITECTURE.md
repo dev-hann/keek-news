@@ -182,7 +182,7 @@ new MediaSaveImpl(new Media()); // a provider making a repository
 | `SettingsNotifier` | The communities the user has on | `useSettings()` |
 | `BookmarkNotifier` | The saved posts | `useBookmarks()` |
 | `FeedVideoPlaybackNotifier` | The one video of the feed that may be playing | `useActiveVideo()` |
-| `UpdateNotifier` | What the version row of Settings says: the status, the installed version, the release that can be installed, how far its download is. Looks on GitHub when Settings opens, and again on the way back from the system's installer | `useUpdate()` |
+| `UpdateNotifier` | What the app version row of Settings says: the status, the installed version, the release that can be installed, how far its download is. Looks on GitHub when Settings opens, and again on the way back from the system's installer | `useUpdate()` |
 
 ### Provider files without a notifier
 
@@ -360,13 +360,28 @@ There is no DI container. `web/src/service/service_locator.ts` exports one facto
 
 ## The Update of the App
 
-The app is not in a store: the 버전 row of Settings looks for a newer release on GitHub, downloads it and hands it to the system's installer (`PRODUCT_PLAN.md` §4). It is the one feature that asks the native side about the app itself, and three things in it are not what they look like.
+The app is not in a store: the 앱 버전 row of Settings looks for a newer release on GitHub, downloads it and hands it to the system's installer (`PRODUCT_PLAN.md` §4). It is the one feature that asks the native side about the app itself, and three things in it are not what they look like.
 
-- **`__APP_VERSION__` is the version of the build, never the one that is installed.** The shell loads the web app from the deployed address, so a 4.0.0 shell runs a web app built later. The installed version is what the shell reads from Android (`PackageInfo` of `@gyo-community/device-info`). The constant is shown in one place only: a page in a browser, which has no shell to ask.
+- **`__APP_VERSION__` is the version of the build, never the one that is installed.** The shell loads the web app from the deployed address, so a 4.0.0 shell runs a web app built later. The installed version is what the shell reads from Android (`PackageInfo` of `@gyo-community/device-info`). The constant is named in two places only: a page in a browser, which has no shell to ask, and the copied error report (`앱버전`), where it is what the web app was built with.
 - **A 4.0.0 shell is told by one sentence.** `isAvailable()` of a gyo plugin says only that a native bridge exists; it is true on every shell. The bridge core answers `Bridge 'device_info' not found` when the shell has no handler for that bridge, and only a shell from before the updater has none. `UpdateImpl.getInstalledVersion()` answers `null` for that sentence and rethrows everything else. So a plugin that fails is a failed reading — `확인 실패`, never a number made up — and the 4.0.0 shell is 4.0.0, in what the row shows and in what it compares. A change to that sentence in the bridge core (`shell/android/gyo-bridge/`) is a change here.
 - **A version on its way is left alone.** `UpdateNotifier` asks GitHub when Settings opens, and only from a status where nothing is on its way (`upToDate`, `available`, `checkFailed`). While a release is downloading, downloaded or waiting for the reader, the row is not looked at again, so the release does not change under the reader's hand. On the way back from the system's installer or its settings (`visibilitychange`), the installed version or the permission is read again, and GitHub is not asked.
 
 The chain is `model/app_update.ts` → `repository/update/` (`UpdateRepo`; `UpdateImpl` over the three plugins) → `service/github_remote_service.ts` → `use_case/update_use_case.ts` → `provider/update_provider.ts` → `widgets/update_row.tsx`. A download the page cancelled is a `DownloadOutcome` of its own, not a failure. The percent is capped at 99 until the file is whole. The file is named after the address asked for (`UpdateImpl` passes `fileName`): left to the plugin, it takes the last part of the address the server finally answered from, and GitHub redirects a release asset to one that ends in an id.
+
+---
+
+## The Version of the Web App
+
+The app has two versions, and they are never compared. The APK's is `version` in `shell/gyo.config.json`, raised with a release. The web app's is `version` in `web/package.json`, on a line of its own — from 1.0.0, by the owner's decision of 2026-11-29 — because the web app is deployed on every change and reaches every installed app on its next launch, with no APK, so its number moves far more often. It is read in two places, both through `__WEB_VERSION__`, which `vite.config.ts` defines from `package.json` as it defines `__APP_VERSION__` from the shell's file: the `웹 버전` row of Settings (`pages/settings_view.tsx`, a `SettingsTile` that is a `div`, since it carries no control) and the copied error report (`웹버전`, `utils/error_report.ts`). Nothing else reads it, and the update of the app compares the APK's versions only.
+
+The number is raised by Changesets (`@changesets/cli`, a dev dependency of `web/`), never by hand:
+
+- **A change to what ships comes with a changeset**: a file in `web/.changeset/` that names the package, says patch, minor or major, and says what changed, in Korean. What ships is `changedFilePatterns` in `web/.changeset/config.json`: `src/`, `index.html`, `public/`, `vite.config.ts`, `tsconfig*.json`, `package.json` and `package-lock.json`. A test, a fixture, a doc or `wrangler.jsonc` is not, and needs none.
+- **`npm run check` refuses the one without the other.** Its first step is `changeset status --since HEAD`: what is staged, against the last commit. `make check` runs it in both hooks.
+- **`deploy-web.yml` raises the version.** After the same check over the whole push (`--since` the commit the push started at; for a manual dispatch, the last commit that touched `package.json`) and after `npm run check`, it runs `changeset version` where a changeset waits, which raises `version` by the largest of them, writes their texts into `web/CHANGELOG.md` and deletes them. That is one commit on `master`, `chore(web): version X.Y.Z [skip ci]`, which starts no workflow. Only code that passed every check gets a version, and the build that is deployed is made after that commit. A deploy that would ship a change without a changeset does not happen.
+- **The web app's version is never a tag and never a Release.** `changeset publish` and `changeset git-tag` are not used, and `privatePackages.tag` is false: a `v*` tag is the APK's line, and `releases/latest` is what the 앱 버전 row asks.
+
+Two changelogs: `RELEASE_NOTES.md` is the APK's, and `업데이트 내용` opens it; `web/CHANGELOG.md` is the web app's, written from the changesets, in the repository that `소스 코드` opens. How to write a changeset: `web/.changeset/README.md`.
 
 ---
 

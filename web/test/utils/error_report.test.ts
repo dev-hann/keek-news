@@ -37,20 +37,23 @@ describe('formatErrorReport', () => {
     expect(report).toContain('오류유형: ParseFailure');
   });
 
-  it('names the app version when there is one', () => {
+  it('names the app version and the web version when there are any, the app’s first', () => {
     const report = formatErrorReport({
       communityLabel: '웃긴대학',
       postId: '1',
       url: 'u',
       title: 't',
       failure: new ServerFailure('x'),
-      appVersion: '1.2.3',
+      appVersion: '4.1.0',
+      webVersion: '1.1.0',
     });
 
-    expect(report).toContain('앱버전: 1.2.3');
+    expect(report).toContain('앱버전: 4.1.0');
+    expect(report).toContain('웹버전: 1.1.0');
+    expect(report.indexOf('앱버전')).toBeLessThan(report.indexOf('웹버전'));
   });
 
-  it('leaves the app version out when there is none', () => {
+  it('leaves the versions out when there are none', () => {
     const report = formatErrorReport({
       communityLabel: '웃긴대학',
       postId: '1',
@@ -60,6 +63,7 @@ describe('formatErrorReport', () => {
     });
 
     expect(report).not.toContain('앱버전');
+    expect(report).not.toContain('웹버전');
   });
 
   it('leaves the diagnostics out when the failure carries none', () => {

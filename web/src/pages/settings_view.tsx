@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Bookmark, Code } from 'lucide-react';
+import { Bookmark, Code, Globe } from 'lucide-react';
 import { Switch } from '../components/ui/switch';
 import { registeredCommunities } from '../model/community';
 import { updateNotifier, useUpdate } from '../provider/update_provider';
@@ -79,6 +79,11 @@ export function SettingsView({ onBack, onOpenBookmarks }: SettingsViewProps) {
             onRetry={() => updater.retry()}
             onInstall={() => void updater.install()}
             onOpenInstallSettings={() => void updater.openInstallSettings()}
+          />
+          <SettingsTile
+            title="웹 버전"
+            subtitle={`v${__WEB_VERSION__}`}
+            leading={<Globe className="size-5" />}
           />
           <SettingsTile
             title="소스 코드"

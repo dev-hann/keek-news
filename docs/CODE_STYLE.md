@@ -10,11 +10,11 @@ The tools enforce the style, as configured in `web/` and run by `npm run check -
   - `verbatimModuleSyntax`: what is only a type is imported as one — `import type { … }`, or `type X` inside the braces.
   - `erasableSyntaxOnly`: no `enum`, no `namespace`, no constructor parameter property. A set of names is a union of string literals (`type FailureKind = 'ServerFailure' | 'NetworkFailure' | 'ParseFailure'`); a class declares its fields and assigns them in its constructor.
 - **ESLint** (`eslint.config.js`): the recommended rules of `@eslint/js`, of `typescript-eslint` (the ones that need no type information) and of `eslint-plugin-react-hooks`. Errors include `@typescript-eslint/no-explicit-any`, unused variables, `@typescript-eslint/ban-ts-comment` (`@ts-ignore` and `@ts-nocheck`), and the rules of hooks — `rules-of-hooks` and the React Compiler's `purity`, `refs`, `immutability`, `set-state-in-effect`, `static-components`. `react-hooks/exhaustive-deps` and `react-refresh/only-export-components` are warnings; the latter is off in `src/components/ui/`, where a variant is exported next to its component.
-- **Prettier** (`.prettierrc.json`): semicolons, single quotes, trailing commas, a width of 100, 2 spaces, LF — over everything in `web/` but `dist`, `coverage`, `package-lock.json` and `test/fixtures`.
+- **Prettier** (`.prettierrc.json`): semicolons, single quotes, trailing commas, a width of 100, 2 spaces, LF — over everything in `web/` but `dist`, `coverage`, `package-lock.json`, `test/fixtures` and what Changesets writes (`.changeset/*.md`, `CHANGELOG.md`), which has its own format.
 
 Nothing else is configured: there is no import order, no naming rule and no rule about the layout of a file.
 
-There is no `eslint-disable`, `@ts-ignore` or `@ts-expect-error` in the code; do not add one. `make fix` runs Prettier `--write` and ESLint `--fix`; `make check` runs everything above, the tests and the build.
+There is no `eslint-disable`, `@ts-ignore` or `@ts-expect-error` in the code; do not add one. `make fix` runs Prettier `--write` and ESLint `--fix`; `make check` runs everything above, the changeset check, the tests and the build.
 
 ## Model Rules
 

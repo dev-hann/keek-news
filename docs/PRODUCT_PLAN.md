@@ -6,6 +6,8 @@ Unofficial mobile app for [humoruniv.com](https://m.humoruniv.com), a Korean hum
 
 The app is `web/`. Its shell is `shell/` (package `com.keek_news.app`): the WebView that opens the web app where it is served, holding the Android modules of the native plugins the page uses (`@gyo-community/http`, `@gyo-community/media`, `@gyo-community/device-info`, `@gyo-community/app-launcher`). The version of the app is `version` in `shell/gyo.config.json`: 4.0.0 was the first above the Flutter app's last, 3.14.3; 4.1.0 is the first that updates itself (§9).
 
+The web app has a version of its own, `version` in `web/package.json`, on a line of its own (the owner's decision, 2026-11-29). It starts at 1.0.0, which is the web app before the row that shows it; the first number that row shows is 1.1.0. It is raised at each deploy by Changesets, from the changesets committed with the code (§9), and the two versions are never compared. It is never a git tag and never a GitHub Release.
+
 - No backend server. The page cannot fetch `m.humoruniv.com` itself: CORS, the WebView's own user agent and its Referer get in the way. The native relay (`@gyo-community/http`) fetches the HTML with the site's mobile user agent, Referer, cookie jar and charset; the page decodes UTF-8 (the site served EUC-KR until 2026-10), parses the DOM, and presents structured data. Images and videos are loaded by the WebView straight from the community CDNs; the document sends no Referer.
 - Clean Architecture: Presentation / Domain / Data layers with strict dependency direction: `service/` → `repository/` → `use_case/` → `provider/` under `web/src/`.
 - TDD-first development. Every feature has unit and widget tests (Vitest), mirroring `web/src/` under `web/test/`.
@@ -103,13 +105,13 @@ Single-screen IA. Home is the only primary destination. The other pages are reac
 
 - Community switches — persisted locally. There is one, 웃긴대학, and it is on: the switch cannot be switched off, since the last community that is on is locked to keep the feed from going empty.
 - Groups, in this order: 커뮤니티, 저장함, 정보. 저장함 holds 저장한 게시물, which opens `/bookmarks`.
-- 정보 holds 버전 and 소스 코드. 버전 names the version that is installed and says whether a newer one is there (below). 소스 코드 opens the repository on GitHub, in the browser.
+- 정보 holds 앱 버전, 웹 버전 and 소스 코드, in that order. 앱 버전 names the version of the app that is installed and says whether a newer one is there (below). 웹 버전 names the version of the web app that the app loaded at this launch (`v1.1.0`), and nothing else — no status, no button, no link — because the shell loads the web app at its next launch: there is nothing to ask and nothing to do. On a browser's page, which has no shell, 앱 버전 is the version of the app that the web app was built with, and never the web app's version. 소스 코드 opens the repository on GitHub, in the browser.
 - Dark mode: the app is dark only.
 - No first-launch warning about adult content, and no setting for one (owner decision, 2026-11-28).
 
-#### The 버전 row, and the update of the app
+#### The 앱 버전 row, and the update of the app
 
-The app is not in a store. It updates itself from this row, which is the only place in the app where a new version is mentioned: nothing is said about one on another page, and no badge or toast interrupts the reading. A new version is never forced.
+The app is not in a store. It updates itself from this row, which is the only place in the app where a newer version of the app is mentioned: nothing is said about one on another page (the `웹 버전` row names its own number and says nothing of a newer one), and no badge or toast interrupts the reading. A new version is never forced.
 
 - **When it looks.** Each time Settings opens, the newest release on GitHub (`releases/latest`) is asked for through the relay. On a browser's page, which has no relay, nothing is asked. What the row says stays until the answer lands, so it does not blink on every visit. While a version is on its way — downloading, downloaded, or waiting for the reader — Settings asks nothing again, and the row is left as it is.
 - **What it names.** `v<installed> · <status>`. The installed version is the one the shell reads from Android, never the version the web app was built with: the shell loads the web app from the deployed address, so a 4.0.0 shell runs a web app built later. Until the shell has answered, the row shows its title and holds the second line empty; it never names a number it does not know.
@@ -279,7 +281,7 @@ Home → Tap 저장 on a card (it becomes 저장 취소)
   - `공유`: `준비 중…` in the row while it prepares; the sheet closes once the media is offered, and nothing is said. A share that was canceled, or is already running, puts the row back to idle.
   - Any other failure of a save or a share stays in its row, to be tapped to try again: `저장에 실패했어요 · 탭하여 재시도`, `공유에 실패했어요 · 탭하여 재시도`.
 - Saving a post: when the write failed, `저장하지 못했어요` or `저장을 취소하지 못했어요`; otherwise only the button changes.
-- The update of the app (§4): every step is said in the 버전 row itself, as a status or as an alert with `다시 시도`. The one toast is `설정을 열지 못했어요`, when the installer's settings screen cannot be opened.
+- The update of the app (§4): every step is said in the 앱 버전 row itself, as a status or as an alert with `다시 시도`. The one toast is `설정을 열지 못했어요`, when the installer's settings screen cannot be opened.
 - `오류 정보 복사`: `오류 정보를 복사했어요`; when it failed, `오류 정보를 복사하지 못했습니다`.
 - Offline: no cached content and no "Last updated" banner; neither is planned unless the user asks (§9).
 - Adult content: no warning and no setting for one.
@@ -295,23 +297,34 @@ Home → Tap 저장 on a card (it becomes 저장 취소)
 | Comments sheet | Reading only, opened from a card's preview |
 | Media of a card and of a comment | Image carousel; inline video, one at a time; the media menu (save to the gallery, share, copy the address); a comment's video opens full screen; a long-press on a comment's picture or video opens the menu |
 | Saving a post | `저장` / `저장 취소` and `링크 복사` on a card; 저장함 lists the saved posts |
-| Settings | The community switch, the version row, the source link |
-| Update of the app | The 버전 row of Settings: the newest release on GitHub, downloaded into the app and handed to the system's installer (§4) |
+| Settings | The community switch, the two version rows (`앱 버전`, `웹 버전`), the source link |
+| Update of the app | The 앱 버전 row of Settings: the newest release on GitHub, downloaded into the app and handed to the system's installer (§4) |
 | Shell | `shell/`: the WebView shell, with the relay (`@gyo-community/http`), the media plugin (`@gyo-community/media`), and — from 4.1.0 — the installed app's version (`@gyo-community/device-info`) and the installer of an APK (`@gyo-community/app-launcher`) |
 | Relay check | `/relay-check`, a development aid: checks of the native relay on a device |
-| Deploy and build | `deploy-web.yml` and `build-shell.yml` (below) |
+| Deploy and build | `deploy-web.yml` and `build-shell.yml` (below); the version of the web app, raised by Changesets from `web/.changeset/` (below) |
 
-Checked on an emulator's WebView (Android 14) and on a phone (Galaxy Z Flip6, Android 16, WebView 157). On both the page was read and driven through the WebView's debug protocol, on the phone its touches as well; saving to the gallery and the share chooser went through the native plugin on both. The update of the app (4.1.0) was checked on the emulator alone: the look on GitHub, the download with its progress, a cancel, the two failures, the install permission, and the install over the app through the system's installer — and, on a shell built without the two newer plugins, the row as a 4.0.0 shell shows it. Not on a phone. Not checked yet: a finger on the glass (how a pinch, a fling or a long-press feel), a screen reader, and Android 9 and earlier.
+Checked on an emulator's WebView (Android 14) and on a phone (Galaxy Z Flip6, Android 16, WebView 157). On both the page was read and driven through the WebView's debug protocol, on the phone its touches as well; saving to the gallery and the share chooser went through the native plugin on both. The update of the app (4.1.0) was checked on the emulator alone: the look on GitHub, the download with its progress, a cancel, the two failures, the install permission, and the install over the app through the system's installer — and, on a shell built without the two newer plugins, the row as a 4.0.0 shell shows it. Not on a phone. Not checked yet: a finger on the glass (how a pinch, a fling or a long-press feel), a screen reader, and Android 9 and earlier. The `웹 버전` row is covered by its tests; the steps of `deploy-web.yml` that raise the web app's version were run one by one in a clone of the repository before their first run on GitHub.
 
 ### Where it is served
 
-The web app is a static site. `npm run build` writes it to `web/dist`; a Cloudflare Worker holds those files and runs no code (`web/wrangler.jsonc`: assets only, and a path the site does not have gets `index.html`). It is served at `https://keek-news.notion-blog-proxy.workers.dev`, which the shell's `standalone` profile opens. So a change to the web app reaches every installed app on its next launch; no new APK is needed for it. (The other profiles of `shell/gyo.config.json`, `development` and `dev-server`, open the dev server instead: `shell/README.md`.)
+The web app is a static site. `npm run build` writes it to `web/dist`; a Cloudflare Worker holds those files and runs no code (`web/wrangler.jsonc`: assets only, and a path the site does not have gets `index.html`). It is served at `https://keek-news.notion-blog-proxy.workers.dev`, which the shell's `standalone` profile opens. So a change to the web app reaches every installed app on its next launch; no new APK is needed for it. (The other profiles of `shell/gyo.config.json`, `development` and `dev-server`, open the dev server instead: `shell/README.md`.) The `웹 버전` row names the web app that this launch loaded, and nothing checks that it is the newest: what is deployed is what the next launch loads.
+
+### The version of the web app
+
+The web app's version is `version` in `web/package.json`. The owner decided on 2026-11-29 that it has one — until then it had been 0.1.0 since the beginning, and nothing showed it — and that Changesets raises it, so that nobody has to remember a number.
+
+- **A change to what ships comes with a changeset.** A changeset is a small file in `web/.changeset/` that says patch, minor or major and what changed, in Korean, and it is committed with the code. What ships is the web app's source and what it is built with (`src/`, `index.html`, `public/`, `vite.config.ts`, `tsconfig*.json`, `package.json`, `package-lock.json`); tests, page samples, docs and `wrangler.jsonc` are not, and need none.
+- **Nothing deploys the one without the other.** `make check`, which both hooks run, refuses the commit; `deploy-web.yml` refuses the deploy.
+- **The deploy raises the number.** `deploy-web.yml` takes every changeset of the push, raises the version by the largest of them, writes their texts into `web/CHANGELOG.md` and commits that to `master` as `chore(web): version X.Y.Z`. Only code that passed every check gets a version. The commit starts no workflow, so it neither deploys again nor builds an APK.
+- **It is never a tag and never a Release.** `v*` names the APK's line only (§10), and `releases/latest` is what the 앱 버전 row asks and what the Flutter app checks: a Release made for the web app's 1.1.0 would answer both with a number that every 4.x app reads as older. Changesets is used for its `add`, `status` and `version` alone; `publish` and `git-tag` would make a `vX.Y.Z` tag, and are not used.
+
+Two changelogs, for the two versions. `RELEASE_NOTES.md` is the APK's, written by hand, and `업데이트 내용` opens it. `web/CHANGELOG.md` is the web app's, written from the changesets, in the repository that `소스 코드` opens: the number in the `웹 버전` row is the one to read it by.
 
 ### How a change is deployed, how a release is made
 
 GitHub Actions runs two workflows (`.github/workflows/`):
 
-- **`deploy-web.yml` — the web app.** On a push to `master` that touches `web/**`, and on manual dispatch: `npm ci`, `npm run check`, then the deploy to Cloudflare. The token is the repository secret `CLOUDFLARE_API_TOKEN` (with `CLOUDFLARE_ACCOUNT_ID`); nothing secret is in the repository.
+- **`deploy-web.yml` — the web app.** On a push to `master` that touches `web/**`, and on manual dispatch: `npm ci`; a check that every change to what ships has a changeset, read from the commit the push started at (for a manual dispatch, from the last commit that versioned the web app); `npm run check`; the raising of the web app's version, where a changeset waits (above); the build; then the deploy to Cloudflare. The token is the repository secret `CLOUDFLARE_API_TOKEN` (with `CLOUDFLARE_ACCOUNT_ID`); nothing secret is in the repository. A manual dispatch deploys `master` as it is.
 - **`build-shell.yml` — the APK.** On a push to `master` that touches `shell/**` or the gyo plugins (`web/package.json`, `web/package-lock.json`) it builds the release-signed APK and keeps it as a workflow artifact, to show that the shell still builds; nothing is released. On a `v*` tag it builds and creates the GitHub Release of that tag: the APK, and as its notes the section of `RELEASE_NOTES.md` whose heading starts with the tag. Nothing is released unless both hold: the tag equals `v<version>`, where `version` is the one in `shell/gyo.config.json`, and that section exists. `platforms.android.versionCode` is the Android version code (10000 × major + 100 × minor + patch), kept above the Flutter app's last code (72) so that an update installs over it. Release signing uses the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
 
 A normal release is published only when the user decides it. A push to `master` never releases.
@@ -323,7 +336,7 @@ The web app replaced the Flutter app in place — same package `com.keek_news.ap
 Two things are known to be lost or missing there. Both are open items, not promises:
 
 1. The web app does not read what the Flutter app saved: bookmarks and settings start empty.
-2. From 4.1.0 on, the web app updates itself from the 버전 row of Settings (§4). A 4.0.0 shell cannot: it names the newer version and sends the reader to the Release page, so the step from 4.0.0 to 4.1.0 is installed by hand — the last one that is.
+2. From 4.1.0 on, the web app updates itself from the 앱 버전 row of Settings (§4). A 4.0.0 shell cannot: it names the newer version and sends the reader to the Release page, so the step from 4.0.0 to 4.1.0 is installed by hand — the last one that is.
 
 Image blocking is not among them: that is a decision, not an open item. The Flutter app had it from 3.11.0, and across reposts from 3.13.0; the web app has none (§9, Dropped).
 
@@ -331,6 +344,7 @@ Image blocking is not among them: that is a decision, not an open item. The Flut
 
 - **A package the system refuses.** When the installer starts and Android refuses the package — a file damaged after its download, or an asset broken on the release — the row comes back to `다운로드 완료`, since the page cannot see what the system said. The reader has `업데이트 내용` and Android's own dialog. A plugin that tells a refusal from a cancel would close it.
 - **Reading what the Flutter app saved.** The web app keeps its own bookmarks and settings in the storage of its page (`localStorage`), and starts empty.
+- **`앱버전` in the error report is the version of the build.** `오류 정보 복사` names `__APP_VERSION__`, the version of the app that the web app was built with, beside `웹버전`; the 앱 버전 row reads the installed one from Android. On a 4.0.0 shell the report says `앱버전: 4.1.0` where Settings says `v4.0.0`. The report could ask the shell as the row does.
 - **An offline cache with a "Last updated" banner.** Not planned unless the user asks; the Flutter app never had one either.
 
 ### Dropped: the other communities (W-09)
@@ -353,12 +367,12 @@ iOS (there is no iOS shell), and an image cache of the app's own.
 
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| Site HTML structure changes | The parser reads nothing, or the wrong thing; posts show errors | One board, one parser: a single point of fix. Graceful degradation: a post whose body cannot be read becomes an error card with `다시 시도` and `오류 정보 복사`, and the rest of the feed stands. A fix is a web change, deployed from `master`, and reaches every installed app on its next launch. The page samples in `web/test/fixtures/` and the tests that read them pin what the parser expects. |
+| Site HTML structure changes | The parser reads nothing, or the wrong thing; posts show errors | One board, one parser: a single point of fix. Graceful degradation: a post whose body cannot be read becomes an error card with `다시 시도` and `오류 정보 복사`, and the rest of the feed stands. A fix is a web change, deployed from `master` with a changeset of a line (which raises the web app's version), and reaches every installed app on its next launch. The page samples in `web/test/fixtures/` and the tests that read them pin what the parser expects. |
 | Site blocks app access | The feed cannot be loaded | The relay sends the site's own mobile user agent and Referer and keeps its cookies in a jar (`web/src/service/service_locator.ts`); it is the only way the app talks to the site. A page that comes back without a readable body is reported as `차단 또는 구조 변경 가능성`, and a refused answer keeps its status, headers and start for `오류 정보 복사`; `/relay-check` shows on a device what the relay gets. |
 | Aggressive scraping triggers IP ban | App stops working | Requests come from the device, through the relay, under the site's own user agent: one list request per page and one per post shown for its body, which is not asked for again while it is loading or already here. A 503 is tried again up to three times, waiting 1, 4 and 10 seconds — or what the site's `Retry-After` names, when that is 30 seconds or less. If the site signals throttling, a hard minimum pause between requests is the fallback. |
 | Store rejection | Cannot list in a store | The app is not put forward for a listing: it is distributed as an APK from GitHub Releases. It is a web page in a native shell, whose native parts are the relay and the media plugin. Non-commercial use stated. |
 | Content copyright issues | Legal risk | App is a viewer. Content belongs to original authors. App does not modify or create content. |
-| A `v*` tag reaches every user | Whatever APK the Release holds is offered at once to every user: of the Flutter app, which checks `releases/latest`, and of the web app from 4.1.0, on the 버전 row when Settings opens. A 4.0.0 shell sends its reader to the Release page |
+| A `v*` tag reaches every user | Whatever APK the Release holds is offered at once to every user: of the Flutter app, which checks `releases/latest`, and of the web app from 4.1.0, on the 앱 버전 row when Settings opens. A 4.0.0 shell sends its reader to the Release page | A `v*` tag names the APK's line only. The web app's version is never tagged: it is raised by `deploy-web.yml` from the changesets, and `changeset publish` and `changeset git-tag` are not used |
 | GitHub's API refuses | The row says `확인 실패` | GitHub is asked without an account, sixty times an hour from one address: once each time Settings opens, and never while a version is on its way. `다시 시도` asks again. Nothing else in the app depends on that API |
 | A release without its APK, or with a broken one | Nothing can be installed | The look fails, or the download does, or Android refuses the package. In each case nothing is installed over the user's app | A push to `master` never releases; the tag is pushed only when the user decides, and it releases nothing without its section in `RELEASE_NOTES.md`. The shell is built and signed on every change to `shell/` or the plugins, so a shell that does not build shows before any tag. The APK holds the shell alone: the web app it opens keeps deploying from `master`, so a fault in the web app is fixed without a release. |
 | The address the shell opens changes | Bookmarks and settings stay behind: they live in the storage of the page, which belongs to one address | The address is fixed in the shell at build (`standalone` in `shell/gyo.config.json`), so it cannot change without a new APK. Moving it means moving the saved data too. |
