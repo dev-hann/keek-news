@@ -385,6 +385,14 @@ Two changelogs: `RELEASE_NOTES.md` is the APK's, and `업데이트 내용` opens
 
 ---
 
+## The Clipboard
+
+`copyText` (`web/src/utils/clipboard.ts`) has two ways, and in the shell the first never works: on the emulator's WebView (Android 14, checked 2026-11-29 with the released 4.0.0 and 4.1.0 APKs) `navigator.clipboard.writeText` is refused every time — `NotAllowedError: Write permission denied.` — with the document focused and the reader's tap still active. Every copy of the app (`링크 복사`, `URL 복사`, `오류 정보 복사`) goes through the second way: a `textarea` that is selected, and `execCommand('copy')`. So the second way is not a fallback for pages that are not served over https only, and the first is not to be trusted with the copy alone.
+
+`execCommand('copy')` needs the reader's tap to be recent. A copy that first waits on the shell is fine: `오류 정보 복사` asks the installed version before it copies, and that answer came in 7 to 29 ms after the tap, on both shells.
+
+---
+
 ## Data Source: Community HTML Through the Native Relay
 
 No REST API and no backend. The shell's native relay (`Http` of `@gyo-community/http`) requests a community's pages on the device. The WebView never asks for a page itself: cross-origin responses are hidden by CORS, and servers answer a WebView's own user agent or a foreign `Referer` with a redirect or a 403. Images and videos do load in the WebView, with no Referer (`web/index.html`).
