@@ -93,3 +93,18 @@ gyo 플러그인은 npm에서 받는다(`web/package.json`의 `@gyo-community/ht
 
 `android/gyo-bridge/`는 gyo CLI의 템플릿에서 온 모듈이다. gyo가 덮어쓰지 않으므로, 템플릿이 바뀌면
 셸의 `MainActivity.kt`와 함께 손으로 맞춘다(핸들러의 이벤트 훅: `BridgeHandler.attachEvents`).
+
+## 뒤로가기
+
+시스템 뒤로(버튼과 제스처)는 `MainActivity.kt`의 `backHandler`가 받는다. 차례로: 전체 화면 비디오를 끄고,
+페이지에 `gyo:backbutton` 이벤트를 전해 물어 보고(페이지가 `preventDefault()` 하면 셸은 아무것도 하지 않는다),
+웹뷰 히스토리의 앞 항목으로 가고, 그게 없으면 `moveTaskToBack(true)`로 앱을 나간다.
+
+핸들러는 끄지 않는다. Android 12부터 런처에서 시작한 액티비티는 뒤로를 눌러도 끝나지 않고 뒤로 물러날 뿐이라,
+앱을 나갈 때 핸들러를 꺼 두면 앱으로 돌아온 뒤에는 뒤로가기가 다시는 페이지 안에서 동작하지 않는다: 바텀시트와
+큰 그림이 떠 있어도 앱이 나가졌다(4.1.0까지).
+
+웹 앱의 오버레이(바텀시트, 이미지 뷰어, 댓글 동영상 뷰어)는 각자 히스토리 항목을 하나 넣는다
+(`web/src/utils/use_history_back.ts`의 `useHistoryBack`). 셸은 오버레이를 모르고 `canGoBack()`과 `goBack()`만으로
+떠 있는 것부터 닫는다. 웹 앱은 `gyo:backbutton`을 듣지 않는다: 그것은 닫는 것이 히스토리 항목으로 되지 않을
+때의 길이다.
