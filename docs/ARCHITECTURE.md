@@ -201,7 +201,7 @@ Widgets are **dumb, reusable UI**. They never touch the state layers.
 4. **Actions are `on*` callbacks** — `onBack`, `onRetry`, `onToggleBookmark`, `onOpenImage(index)`. The page implements them. A callback that is not given removes the part that needs it: a `FeedCard` without `onToggleBookmark` has no save button.
 5. **Provider access is confined to pages (`pages/*_view.tsx`)** — the page reads the hooks and the notifiers, transforms state, and passes data and callbacks down.
 6. **Allowed inside widgets**: local UI state (`useState`, `useRef`, `useEffect`), the hooks of `utils/` (`useImageLoader`, `useLongPress`, `useHistoryBack`), other widgets, the primitives of `components/ui/`, and private helper components in the same file.
-7. **A widget does not navigate** — `navigate()` is called by `app.tsx` only. A widget that is a dialog or a sheet handles the system Back for its own overlay with `useHistoryBack` (`utils/use_history_back.ts`).
+7. **A widget does not navigate** — `navigate()` is called by `app.tsx` only. A widget that is a dialog or a sheet handles the system Back for its own overlay with `useHistoryBack` (`utils/use_history_back.ts`); how Back reaches it is under The Back of the App.
 
 ```tsx
 // ✅ Do — dumb widget (widgets/app_bar.tsx)
@@ -390,6 +390,22 @@ Two changelogs: `RELEASE_NOTES.md` is the APK's, and `업데이트 내용` opens
 `copyText` (`web/src/utils/clipboard.ts`) has two ways, and in the shell the first never works: on the emulator's WebView (Android 14, checked 2026-11-29 with the released 4.0.0 and 4.1.0 APKs) `navigator.clipboard.writeText` is refused every time — `NotAllowedError: Write permission denied.` — with the document focused and the reader's tap still active. Every copy of the app (`링크 복사`, `URL 복사`, `오류 정보 복사`) goes through the second way: a `textarea` that is selected, and `execCommand('copy')`. So the second way is not a fallback for pages that are not served over https only, and the first is not to be trusted with the copy alone.
 
 `execCommand('copy')` needs the reader's tap to be recent. A copy that first waits on the shell is fine: `오류 정보 복사` asks the installed version before it copies, and that answer came in 7 to 29 ms after the tap, on both shells.
+
+---
+
+## The Back of the App
+
+The page decides what Back does; the shell hands the press over (`shell/android/app/src/main/java/com/keek_news/app/MainActivity.kt`, which is gyo's template). Back closes full-screen video, then dispatches `gyo:backbutton` on `window` — a cancelable `CustomEvent` whose `detail.canGoBack` is the WebView's own answer about its history, which the page cannot see — and waits for the answer. A press the page takes with `preventDefault()` does nothing else; a press the page leaves puts the app behind the one in front, which keeps its state. The shell never goes back in the history by itself. The handler is never switched off: Android 12 and later do not finish a launcher activity on Back but move it behind, so a handler switched off to leave the app stayed off for good, and until 4.1.0 Back closed nothing more once it had left the app once.
+
+`utils/back_button.ts` listens. With an overlay open it takes the press and closes the frontmost one through `requestClose` of `useHistoryBack`, the way the overlay's own 닫기 does: one entry, one request. With none open and `canGoBack`, it takes the press and goes back a page itself with `history.back()`. Otherwise it leaves the press, and the app goes behind the one in front. That is also what happens where no page can answer — the server's error page, a page still loading — so Back does not die there.
+
+The entries of `useHistoryBack` stay, and they are what close an overlay on a shell of 4.1.0 or before: such a shell does not hand Back over, goes back through the history itself, and runs the web app deployed later. A listener that only calls `preventDefault()` needed no change when the event grew its `detail`.
+
+The web app is deployed on every change and the APK by a release, so the web app that listens is deployed before the APK that hands Back over. In the other order a new shell meets an old web app and puts the app behind on every press.
+
+For whoever checks this on an emulator (2026-12-02, Android 14, WebView 113):
+- **A `click()` from a script is no user activation.** Without one, Chromium's history manipulation intervention marks the document's `pushState` entries skippable for Back: `WebView.canGoBack()` says false while `history.back()` from the page still works. Tap through `Input.dispatchTouchEvent`, in an app that is in front.
+- **`am start` is not a launch from home.** Android 12 and later keep a launcher activity on Back only when it was launched from there. Open the app from the launcher's drawer to see what a reader sees.
 
 ---
 

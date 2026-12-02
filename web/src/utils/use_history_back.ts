@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onBackClose } from './back_button';
 
 /** Ids handed out to overlays: an entry of the history says which overlay put it there. */
 let lastId = 0;
@@ -63,10 +64,11 @@ if (typeof window !== 'undefined') {
 
 /**
  * Gives an overlay one entry of the browser history, so that system Back
- * closes the overlay before it can leave the page. Returns the way to close
- * the overlay from its own UI: it leaves that entry the same way, with
- * `history.back()`, and `onClose` runs once the entry is gone, whoever took
- * it off.
+ * closes the overlay before it can leave the page: a shell that hands Back
+ * to the page does it through `back_button.ts`, one that goes back through
+ * the history itself through the entry. Returns the way to close the
+ * overlay from its own UI: it leaves that entry with `history.back()`, and
+ * `onClose` runs once the entry is gone, whoever took it off.
  *
  * Overlays can sit one over another. Ids grow with the order of opening, so
  * an overlay can tell where Back landed: on the page's entry, or on that of
@@ -84,11 +86,29 @@ export function useHistoryBack(open: boolean, onClose: () => void): () => void {
 
   // True while our entry is in the history: we are on it, or waiting for the history to step off it.
   const hasEntry = useRef(false);
+  // True while our entry waits for a traversal to land before it can be put on.
+  const waiting = useRef(false);
   const showing = useRef(false);
+
+  /** Asks to close, from the overlay's own UI or from Back: one entry, one request. */
+  const requestClose = useCallback(() => {
+    // Asked again while leaving, or after Back took the entry: one entry, one request.
+    if (!hasEntry.current) {
+      // Shown, but still waiting to put its entry on: there is nothing to leave, so the page is told at once.
+      if (waiting.current) {
+        waiting.current = false;
+        close.current();
+      }
+      return;
+    }
+    leave(id);
+  }, [id]);
 
   useEffect(() => {
     if (!open) return;
     showing.current = true;
+    // The shell's Back closes the frontmost overlay through this, as the overlay's own UI does.
+    const closed = onBackClose(requestClose);
 
     const onPopState = (event: PopStateEvent) => {
       // On our own entry, or on that of an overlay opened after us (it is above us, and is the one leaving):
@@ -102,9 +122,11 @@ export function useHistoryBack(open: boolean, onClose: () => void): () => void {
     const show = () => {
       // A traversal is on its way: a push now would be dropped by the browser.
       if (travelling) {
+        waiting.current = true;
         window.addEventListener('popstate', show, { once: true });
         return;
       }
+      waiting.current = false;
       if (!hasEntry.current) {
         window.history.pushState({ overlay: true, id }, '', window.location.pathname);
         hasEntry.current = true;
@@ -115,6 +137,7 @@ export function useHistoryBack(open: boolean, onClose: () => void): () => void {
 
     return () => {
       showing.current = false;
+      closed();
       window.removeEventListener('popstate', show);
       window.removeEventListener('popstate', onPopState);
       // A moment later, not now: an effect that runs again at once keeps the
@@ -125,11 +148,7 @@ export function useHistoryBack(open: boolean, onClose: () => void): () => void {
         leave(id);
       });
     };
-  }, [open, id]);
+  }, [open, id, requestClose]);
 
-  return useCallback(() => {
-    // Asked again while leaving, or after Back took the entry: one entry, one request.
-    if (!hasEntry.current) return;
-    leave(id);
-  }, [id]);
+  return requestClose;
 }
