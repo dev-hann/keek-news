@@ -9,7 +9,7 @@
 
 ```bash
 cd shell
-mise exec node@24 -- node ~/Documents/gyo/cli/dist/index.js run
+node ~/Documents/gyo/cli/dist/index.js run
 ```
 
 `web`의 개발 서버(`vite dev`, 포트 3000)를 띄우고 디버그 APK를 빌드해 설치하고
@@ -40,7 +40,7 @@ Tailscale 주소로 바꾸면 된다(폰도 Tailscale에 연결돼 있어야 한
 
 ```bash
 cd ../web && setsid nohup npx vite > /tmp/opencode/vite.log 2>&1 &
-cd ../shell && ANDROID_SERIAL=emulator-5554 mise exec node@24 -- \
+cd ../shell && ANDROID_SERIAL=emulator-5554 \
   node ~/Documents/gyo/cli/dist/index.js run -p dev-server -d emulator-5554
 ```
 

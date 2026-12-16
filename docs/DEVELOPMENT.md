@@ -4,7 +4,7 @@ Environment setup and commands. The app is the web app in `web/`; `shell/` is th
 
 ## Prerequisites
 
-- Node 24 — what CI runs the checks on, and what the shell is built with. This machine manages Node versions with mise; `shell/README.md` writes its command as `mise exec node@24 -- …`.
+- Node 24 — what CI runs the checks on, and what the shell is built with. Node 24 or later works locally: this machine has a single global Node (nvm, latest LTS), and `shell/README.md` writes its commands without a version prefix.
 - For the shell: JDK 17 and Android SDK platform 36. `gyo doctor` says whether both are there.
 - An emulator, or a phone with USB debugging, to run the shell on it.
 - The gyo CLI (`@gyo-framework/cli` 0.3.0). The command it is run with on this machine is in `shell/README.md`.
