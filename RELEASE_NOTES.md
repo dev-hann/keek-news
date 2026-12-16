@@ -8,7 +8,7 @@ What is not released yet goes under `## 다음 버전`, at the top. A change to 
 every user when it is deployed, and its note waits there for the next APK. To release, rename that
 heading to the tag and its one-line summary.
 
-## 다음 버전
+## v4.2.0 — 뒤로 버튼이 떠 있는 것부터 닫아요
 
 웹 앱으로 먼저 반영된 변경이에요. 앱을 다시 열 때부터 해당돼요.
 
